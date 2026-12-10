@@ -28,6 +28,21 @@ def test_package_imports_only_the_standard_library_and_itself() -> None:
     assert lint.check_boundary(ROOT) == []
 
 
+def test_an_example_may_import_a_helper_next_to_it_but_the_package_may_not(tmp_path: Path) -> None:
+    examples = tmp_path / "examples" / "ring"
+    examples.mkdir(parents=True)
+    (examples / "helper.py").write_text("x = 1\n")
+    (examples / "one.py").write_text("import helper\nimport requests\n")
+    pkg = tmp_path / "src" / "hoarddb"
+    pkg.mkdir(parents=True)
+    (pkg / "a.py").write_text("import helper\n")
+    (pkg / "helper.py").write_text("x = 1\n")
+    assert lint.check_boundary(tmp_path) == [
+        "src/hoarddb/a.py:1: import of non-standard-library module 'helper'",
+        "examples/ring/one.py:2: import of non-standard-library module 'requests'",
+    ]
+
+
 def test_the_core_has_no_sockets_clocks_threads_or_loops() -> None:
     assert lint.check_core_purity(ROOT) == []
 
@@ -61,10 +76,10 @@ def test_the_lint_catches_what_it_claims_to_catch(tmp_path: Path) -> None:
     ]
 
 
-def test_pyproject_declares_no_runtime_dependency() -> None:
+def test_pyproject_declares_one_runtime_dependency() -> None:
     meta = tomllib.loads((ROOT / "pyproject.toml").read_text())
     project = meta["project"]
-    assert project["dependencies"] == []
+    assert project["dependencies"] == ["argon2-cffi>=23.1.0,<26"]
     assert project["license"] == "Apache-2.0"
     assert project["requires-python"] == ">=3.11"
     assert "Private :: Do Not Upload" in project["classifiers"]
@@ -98,7 +113,7 @@ def test_pyproject_metadata_for_the_distributions() -> None:
     """What needs no build backend: the metadata the wheel and sdist are built from."""
     meta = tomllib.loads((ROOT / "pyproject.toml").read_text())
     project = meta["project"]
-    assert project["dependencies"] == []
+    assert project["dependencies"] == ["argon2-cffi>=23.1.0,<26"]
     assert "optional-dependencies" not in project
     assert project["license"] == "Apache-2.0" and project["license-files"] == ["LICENSE"]
     assert project["requires-python"] == ">=3.11"

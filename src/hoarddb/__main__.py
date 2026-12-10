@@ -2,10 +2,11 @@
 """``python -m hoarddb``: the command line of the driver.
 
 One command today, ``trust``: connect, show the key the server presents, ask once on a terminal,
-and record the key in the shared ``known_servers`` file so that a bare ``hoarddb://host`` URI works
-afterwards. It never sends a password, writes nothing on a refusal, an end of input or a changed
-key, and is deliberately ``python -m hoarddb`` and not a console script named ``hoarddb`` (that name
-would collide with the ``hoardDB`` command-line tool on a case-insensitive file system).
+and record the key in the shared ``known_servers`` file so that ``RingClient.dial`` works without a
+``fingerprint`` afterwards. It never sends a password, writes nothing on a refusal, an end of input
+or a changed key, and is deliberately ``python -m hoarddb`` and not a console script named
+``hoarddb`` (that name would collide with the ``hoardDB`` command-line tool on a case-insensitive
+file system).
 """
 
 from __future__ import annotations
@@ -24,8 +25,9 @@ USAGE = """\
 usage: python -m hoarddb trust <host[:port]>
 
 Show the key a hoardDB server presents, ask once, and record it in
-~/.hoarddb/known_servers (mode 0600) so that `hoarddb.connect("hoarddb://<host>")`
-works with no pin. It sends no password and writes nothing unless you answer yes.
+~/.hoarddb/known_servers (mode 0600) so that `RingClient.dial(address=...)`
+works with no `fingerprint=`. It sends no password and writes nothing unless
+you answer yes.
 
 example:
     python -m hoarddb trust localhost:7433
@@ -34,7 +36,7 @@ Compare the fingerprint with the one the server logs at every start (the
 `TCP driver listener listening` line). Trusting a key here is trust on first use:
 it is weaker than a pin, because anyone present at this first connection could
 show you a different key. For production, pin the key instead:
-    hoarddb://host:7433/?fingerprint=<SHA256:64-hex-digits copied from the log line>
+    RingClient.dial(..., fingerprint="SHA256:64-hex-digits from the log line")
 
 exit status: 0 trusted (now or already), 1 not trusted (refused, end of input, no
 terminal, or a changed key), 2 usage error or the server could not be reached.
@@ -61,8 +63,8 @@ def _ask(key: ServerKey, stdin: TextIO, stdout: TextIO, where: str) -> bool:
     if not stdin.isatty():
         raise _Refused(
             "stdin is not a terminal, so there is nobody to ask. Nothing was written. "
-            "Run this in a terminal, or pin the key in the URI instead "
-            "(?fingerprint=<SHA256:64-hex-digits copied from the server's log line>)."
+            "Run this in a terminal, or dial with `fingerprint=<SHA256:64-hex-digits copied "
+            "from the server's log line>` instead."
         )
     print(
         "Check it against the fingerprint in the server's log. This is trust on first use.",

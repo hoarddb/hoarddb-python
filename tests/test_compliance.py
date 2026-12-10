@@ -36,8 +36,8 @@ def test_the_repository_passes_the_spdx_check_and_the_check_covers_what_it_must(
     covered = {p.relative_to(ROOT).as_posix() for p in lint.source_files(ROOT)}
     for must in (
         "src/hoarddb/__main__.py",
-        "examples/hash.py",
-        "examples/quickstart.py",
+        "examples/ring/quickstart.py",
+        "examples/ring/documents.py",
         "scripts/lint.py",
         "scripts/smoke_dist.py",
         "tests/test_compliance.py",
@@ -168,8 +168,9 @@ def test_an_import_of_a_server_package_or_a_third_party_one_is_named(tmp_path: P
             "src/hoarddb/a.py": HEADER + "import hoardDB.transport\n",
             "src/hoarddb/b.py": HEADER + "from hoardDB.server import run\n",
             "src/hoarddb/ok.py": HEADER + "import os\nfrom hoarddb import errors\n",
+            "src/hoarddb/derive.py": HEADER + "from argon2.low_level import Type\n",
             "examples/c.py": HEADER + "import requests\n",
-            "examples/ok.py": HEADER + "import asyncio\nimport hoarddb.aio as hoarddb\n",
+            "examples/ok.py": HEADER + "import asyncio\nimport hoarddb.ring as hoarddb\n",
         },
     )
     found = lint.check_boundary(root)
@@ -192,7 +193,6 @@ def test_the_server_module_path_is_absent_from_the_import_graph() -> None:
         "for m in pkgutil.walk_packages(hoarddb.__path__, 'hoarddb.'):\n"
         "    if m.name != 'hoarddb.__main__':\n"
         "        importlib.import_module(m.name)\n"
-        "importlib.import_module('hoarddb.aio')\n"
         "loaded = {n.split('.')[0] for n in sys.modules} - before\n"
         "print(json.dumps(sorted(loaded - set(sys.stdlib_module_names) - {'hoarddb'})))\n"
     )
@@ -205,18 +205,31 @@ def test_the_server_module_path_is_absent_from_the_import_graph() -> None:
     )
     assert done.returncode == 0, done.stderr
     leftovers = [n for n in eval(done.stdout) if not n.startswith("_")]
-    assert leftovers == [], f"the package pulled in {leftovers}"
+    assert leftovers == ["argon2"], f"the package pulled in {leftovers}: only argon2-cffi"
 
 
 # -- no runtime dependency -----------------------------------------------------------------------
 
 
-def test_the_project_declares_no_dependency_of_any_kind() -> None:
+def test_the_project_declares_one_runtime_dependency_and_no_other() -> None:
+    """The one runtime dependency is argon2-cffi, which derives the login key (see
+    docs/dependency-argon2-cffi.md). A second one is a recorded decision of its own."""
     import tomllib
 
     project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
-    assert project["dependencies"] == []
+    assert project["dependencies"] == ["argon2-cffi>=23.1.0,<26"]
     assert "optional-dependencies" not in project and "dependency-groups" not in project
+
+
+def test_the_dev_requirements_pin_a_version_the_range_allows() -> None:
+    """A venv built from requirements-dev.txt (the test VMs build theirs from it) must be able to
+    import the driver, so it carries the runtime dependency at one exact version inside the
+    range."""
+    lines = (ROOT / "requirements-dev.txt").read_text().splitlines()
+    pins = [line for line in lines if line.startswith("argon2-cffi==")]
+    assert len(pins) == 1, "requirements-dev.txt pins argon2-cffi once"
+    major, minor, *_ = (int(part) for part in pins[0].removeprefix("argon2-cffi==").split("."))
+    assert (23, 1) <= (major, minor) < (26, 0)
 
 
 # -- the licences of the dev tree ----------------------------------------------------------------
@@ -281,6 +294,31 @@ def test_a_distribution_without_a_metadata_licence_is_read_from_its_licence_file
         "withgpl": ("UNKNOWN", False),
         "bare": ("UNKNOWN", False),
     }
+
+
+# -- the whole tree: one style and one type checker, so a fix cannot land unmeasured -----------
+
+RUFF = shutil.which("ruff")
+PYRIGHT = shutil.which("pyright")
+needs_whole_tree_tools = pytest.mark.skipif(
+    RUFF is None or PYRIGHT is None, reason="ruff and pyright are not installed here"
+)
+
+
+@needs_whole_tree_tools
+def test_the_whole_tree_passes_ruff_and_pyright_strict() -> None:
+    """Both tools over every file, not only ``tests/types/``: one import a formatter would move, or
+    one import path a checker cannot resolve, is red here rather than in a reviewer's head. The
+    interpreter is this one (the venv the suite runs in), which has the one runtime dependency, so
+    an import of it is the package's own error and not a missing environment."""
+    assert RUFF is not None and PYRIGHT is not None
+    for command in (
+        (RUFF, "check", "."),
+        (RUFF, "format", "--check", "."),
+        (PYRIGHT, "--pythonpath", sys.executable, "."),
+    ):
+        done = subprocess.run(command, capture_output=True, text=True, cwd=ROOT, timeout=900)
+        assert done.returncode == 0, f"{' '.join(command)}:\n{done.stdout}{done.stderr}"
 
 
 @pytest.mark.skipif(shutil.which("git") is None, reason="git is not installed")

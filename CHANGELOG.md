@@ -3,10 +3,135 @@
 User-visible changes before 1.0, newest first. Before 1.0 a change is made directly, with no alias
 and no deprecation.
 
-The driver sends the opcodes of the hoardDB server's earlier single-store engine, not the ring protocol
-of a v1.1 server (see the README, "What this driver reaches on a v1.1 server").
+The driver speaks the ring protocol only; `hoarddb.ring.RingClient` is the entry point. The
+entries under "The earlier client" record the single-store client that "Removed" deletes. They
+describe no code in this package.
 
 ## Unreleased
+
+### Added
+
+- **Batches, many-element writes, store reads and aggregates, matching the Go ring driver.**
+  - `RingClient.new_batch()` and `bucket.in_(batch)` queue writes on any buckets, and
+    `batch.send()` sends them in one call. It answers every operation in queue order; a refused
+    operation is that operation's `error`. A frame holds at most 255 operations, so a larger batch
+    is split into frames of 255 sent together. Each frame keeps its request id for a retry.
+  - Writes queued on a batch-bound handle answer `None`. A plain bucket's writes still answer
+    `RingWriteResult`, `bytes` or the lease type.
+  - `push_many`, `push_heap_many` and `put_many` write 1 to 1000 elements, all or none.
+    `KeyedEntry` and `HeapEntry` name the entries.
+  - `peek`, `peek_keyed`, `store_get`, `store_list`, `store_list_expanded` and `store_count` read a
+    store without a scan. A page is a `RingElementPage` (elements, keys, heap priorities, `more`,
+    `cursor`, `expanded`, `served`).
+  - `get_fields` reads named scalars; `get_expanded` (`RingExpandedDocument`) also reads the
+    documents they point at.
+  - `sum`, `sum_by`, `count_by` and `describe_store` read an aggregate the store keeps.
+  - Entity and store handles have the same calls (`get`, `list`, `list_expanded`, `count`,
+    `describe`, ...), and the blocking client has all of them, including `BlockingBatch`.
+  - The README shows the calls.
+
+- **Every admin call of the Go ring driver.** `RingClient` gains:
+  - databases: `create_database_with_storage`, `create_database_buffered`, `show_databases`,
+    `describe_database`, `alter_database`, `alter_database_durable`, `sync_database`;
+  - buckets: `create_bucket_expiring` (a bucket's expiry field, each queue's `expire_path`, and
+    the aggregates a store field keeps), `alter_bucket`, `drop_bucket`, `drop_bucket_expecting`,
+    `show_buckets`;
+  - the cluster: `describe_node` (its `RingNodeDescription.catch_up` has `caught_up()`),
+    `seeding_status`, `seeding_retry`, `seeding_forget`, `join`, `join_with_key`, `promote`,
+    `leave`, `remove_node`, `replace_node`, `replace_node_with_key`, `upgrade_status`, `finalize`;
+  - users: `create_user`, `alter_user`, `drop_user`, `grant_role`, `revoke_role`, `show_users`,
+    `describe_user`, and `password_min_length`.
+
+  A password is never sent: `create_user` and `alter_user` derive the Argon2id credential on the
+  client. The blocking client has the same names. Every request and reply is checked byte for byte
+  against the shared wire vectors. `examples/ring/admin.py` shows the calls.
+
+- **Admin reads, `sync_database` and account changes are retried; other admin calls are not.**
+  - `describe_*`, `show_*`, `seeding_status`, `upgrade_status`, `sync_database` and the two creates
+    are resent under the same request id after a refusal that clears by itself.
+  - `sync_database` is not resent when a member's log failed an fsync, because that does not clear
+    by itself. With no timeout, it waits the server's 30 s per member on top of the request
+    timeout.
+  - Alters, drops, membership calls and `finalize` are sent once. An `UNAVAILABLE` answer to one
+    raises `UnknownOutcomeError`, with the advice to read the cluster's state back.
+  - Account changes take `CallOptions(request_id=...)`, so retrying under the same id does not
+    apply twice.
+
+- **`write_outcome` on a ring refusal.** `err.write_outcome` says what the node knows about a
+  failed write: `"not_applied"` (nothing was written), `"applied"` (the write took its position)
+  or `"unknown"`. It is set on an `UNAVAILABLE` that answers a keyed write, a batch operation or a
+  create. A create is several writes, so an `applied` step reports `"unknown"`, as does a frame
+  from an older node that sends no outcome. A read has no outcome.
+
+- **`create_database` and `create_bucket` are resent after a refusal that wrote nothing.** The
+  server documents both as safe to repeat. The driver resends under the same request id, with the
+  same backoff, until it gets an answer or the call's deadline passes; `no_resend` turns this off.
+  The outcomes of all sends combine as in the Go driver: `not_applied` every time returns that
+  refusal, and `applied` or `unknown` on any send reports `unknown`, with the advice to read the
+  cluster's state back before running it again. Admin reads and account changes follow the same
+  rule; see the entry above.
+
+- **Leases on a fifoStore or lifoStore field.**
+  - `claim(count)` leases up to 65535 messages without removing them, and returns the lease id and
+    the messages.
+  - `ack` removes them for good; `release` puts them back.
+  - `extend` moves the deadline to 1000 to 3600000 ms from now.
+  - `lease_get` reads what a live lease holds, so you can recover a lost claim reply.
+
+  An expired or unknown lease is an answer (`live` or `found` is False), not an error. The calls
+  are on a bucket, on a store handle and on the blocking client. `examples/ring/queues.py` runs
+  them.
+
+### Removed
+
+- **The earlier single-store client is removed: the package is the ring driver only.** `connect()` is
+  gone; the entry point is `RingClient` (`RingClient.dial` takes an address, a password and a
+  fingerprint), as the README quickstart shows, and `hoarddb/__init__.py` exports the ring client, its
+  call shapes and the error vocabulary. Gone with it: `Client`, `Database`, `AsyncClient`,
+  `ConnectOptions`, `PoolOptions`, the typed bucket handles (`HashBucket`, `BTreeBucket`,
+  `FifoBucket`, `LifoBucket`, `HeapBucket`, `BlobBucket`, `Bucket`, `OpenedBucket`, `FieldStore`,
+  `AsyncCursor`, `Cursor`) and their options, the cursor and the find/range/count/peek verbs, the
+  update-operation types, and the public types of that API (`BatchResult`, `Blob`, `BlobWriteResult`,
+  `BucketDeclaration`, `BucketInfo`, `BucketStats`, `DatabaseInfo`, `Entry`, `FieldBlob`,
+  `FieldEntry`, `FieldSpec`, `FieldTypes`, `FieldWriteResult`, `Filter`, `Health`, `IndexSpec`,
+  `NodeInfo`, `PoolStats`, `ServerInfo`, `StoreFieldInfo`, `StoreSpec`, `StoreType`, `UpdateOps`,
+  `WriteResult`). The modules that spoke the earlier wire are deleted, not deprecated: `from hoarddb import connect` fails at import, and there is no alias, no
+  subpath to reach the old client and no version stamp to select it. The ring calls that replace them
+  are in the README's "The calls" table.
+- **`import hoarddb.aio` is gone**: the asyncio client of the earlier wire is deleted with it. The
+  ring client is asyncio, and `hoarddb.ring.blocking` has the same calls as plain functions.
+- The examples of that client (`examples/*.py`, one per store type) are gone; `examples/ring/` holds
+  one runnable example per group of ring calls. The live-server suite it ran, its helpers and its
+  download script (`scripts/fetch-server.sh`, `testing/server.json`, `testing/README.md`) are gone
+  too: the unit tests answer the frames of a ring node from a fake and need no server binary.
+  `read_document`, `accept_first_sight` and the error classes stay.
+- The README documents the ring client only: its "Five minutes" path, its "Status", its "The six
+  store types", "Errors", "Cancellation", "Retries" and "Compatibility" sections went with the API
+  they described, and "Trusting a server" and a new "Errors" section are written for `RingClient`.
+
+### Changed
+
+- **The refusal of a key the client has not been told to trust names the ring fixes.** It said to pin
+  the key in a `hoarddb://` URI and to pass `tls=TlsOptions(on_unknown_server=accept_first_sight)`;
+  it now says to dial with `fingerprint="SHA256:..."`, to record the key in
+  `~/.hoarddb/known_servers` with `python -m hoarddb trust`, or to dial with
+  `insecure_reason="..."` for a throwaway server. `python -m hoarddb --help` and the message of a
+  non-terminal `trust` say the same, and the refusal of an awaitable `on_unknown_server` names the
+  ring client instead of `hoarddb.aio`.
+- The package's own `testdata/` and `handbook/` copies are gone: the tests read the shared wire
+  vectors, and `tests/test_corpus.py` fails if a copy comes back. The shared corpus holds the ring wire only, and
+  the tests that replayed rows of the earlier engine's wire are deleted with that wire; `tests/held/` keeps only the BSON vector tests.
+
+### Fixed
+
+- **The test suite runs in the published repository.** The tests look for each vector folder in
+  the repository's own `testdata/` first and then in the `testdata/` beside it, and a missing folder
+  names both places they looked.
+
+### The earlier client
+
+The entries below describe the single-store client that "Removed" deletes; they are kept as the
+record of what it changed and describe no code in this package.
 
 - Fixed: `pop()` returned `None` (from a store field, an empty `FieldEntry`) while the server removed the
   entry. The server answers a pop with a list, and the driver now reads it.

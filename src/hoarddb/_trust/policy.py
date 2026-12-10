@@ -40,10 +40,11 @@ def untrusted(host: HostPort, presented: str) -> errors.TlsTrustError:
     return errors.TlsTrustError(
         f"The server at {host} presented key {presented}, which this client has not been told to "
         "trust. Nothing was sent: your password never left this process. Trust it one of three "
-        f'ways: pin it (`hoarddb.connect("hoarddb://{host}?fingerprint={presented}")`, the value '
-        f"the server prints at startup), trust it once with `python -m hoarddb trust {host}`, or "
-        "for local development pass "
-        "tls=`hoarddb.TlsOptions(on_unknown_server=hoarddb.accept_first_sight)`.",
+        f'ways: pin it (dial with fingerprint="{presented}", the value the server prints at '
+        f"startup), trust it once with `python -m hoarddb trust {host}` (it records the key in "
+        "~/.hoarddb/known_servers, which the driver reads), or for a throwaway server on this "
+        'machine dial with `insecure_reason="why"`, which prints the reason as a warning on '
+        "every dial.",
         code="TLS_UNTRUSTED",
         operation="connect",
         target=str(host),

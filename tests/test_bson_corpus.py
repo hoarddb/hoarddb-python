@@ -77,7 +77,8 @@ def test_reject_vectors_are_refused_with_the_named_class(vec: Vector) -> None:
 
 def test_the_inputs_the_server_accepts_but_the_spec_refuses_are_refused() -> None:
     stricter = [v for v in _of("reject") if v["server_decoder"] == "accepted"]
-    assert len(stricter) == 11  # invalid UTF-8 (7) and nesting past 100 (4)
+    # invalid UTF-8 (7); the server refuses nesting past 100 now, as the spec does
+    assert len(stricter) == 7
     for vec in stricter:
         with pytest.raises(errors.ProtocolError):
             deserialize(bytes.fromhex(vec["hex"]))

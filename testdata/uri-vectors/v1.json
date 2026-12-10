@@ -18,7 +18,7 @@
         "password": null,
         "database": null,
         "bucket": null,
-        "params": { "fingerprints": [], "authToken": null, "clientName": null, "dialTimeoutMs": 10000 }
+        "params": { "fingerprints": [], "clientName": null, "dialTimeoutMs": 10000 }
       }
     },
     {
@@ -30,7 +30,7 @@
         "password": null,
         "database": "app",
         "bucket": null,
-        "params": { "fingerprints": [], "authToken": null, "clientName": null, "dialTimeoutMs": 10000 }
+        "params": { "fingerprints": [], "clientName": null, "dialTimeoutMs": 10000 }
       }
     },
     {
@@ -42,7 +42,7 @@
         "password": null,
         "database": "app",
         "bucket": "Users",
-        "params": { "fingerprints": [], "authToken": null, "clientName": null, "dialTimeoutMs": 10000 }
+        "params": { "fingerprints": [], "clientName": null, "dialTimeoutMs": 10000 }
       }
     },
     {
@@ -54,7 +54,7 @@
         "password": null,
         "database": null,
         "bucket": null,
-        "params": { "fingerprints": [], "authToken": null, "clientName": null, "dialTimeoutMs": 10000 }
+        "params": { "fingerprints": [], "clientName": null, "dialTimeoutMs": 10000 }
       }
     },
     {
@@ -66,7 +66,7 @@
         "password": null,
         "database": "app",
         "bucket": null,
-        "params": { "fingerprints": [], "authToken": null, "clientName": null, "dialTimeoutMs": 10000 }
+        "params": { "fingerprints": [], "clientName": null, "dialTimeoutMs": 10000 }
       }
     },
     {
@@ -78,7 +78,7 @@
         "password": "s3cr3t",
         "database": "app",
         "bucket": null,
-        "params": { "fingerprints": [], "authToken": null, "clientName": "etl", "dialTimeoutMs": 10000 }
+        "params": { "fingerprints": [], "clientName": "etl", "dialTimeoutMs": 10000 }
       },
       "redacted": "hoarddb://root:***@db.internal:7433/app?clientName=etl"
     },
@@ -91,7 +91,7 @@
         "password": null,
         "database": "app",
         "bucket": null,
-        "params": { "fingerprints": [], "authToken": null, "clientName": null, "dialTimeoutMs": 10000 }
+        "params": { "fingerprints": [], "clientName": null, "dialTimeoutMs": 10000 }
       }
     },
     {
@@ -103,7 +103,7 @@
         "password": null,
         "database": "app",
         "bucket": null,
-        "params": { "fingerprints": [], "authToken": null, "clientName": null, "dialTimeoutMs": 10000 }
+        "params": { "fingerprints": [], "clientName": null, "dialTimeoutMs": 10000 }
       }
     },
     {
@@ -119,7 +119,7 @@
         "password": null,
         "database": "app",
         "bucket": "orders",
-        "params": { "fingerprints": [], "authToken": null, "clientName": null, "dialTimeoutMs": 10000 }
+        "params": { "fingerprints": [], "clientName": null, "dialTimeoutMs": 10000 }
       }
     },
     {
@@ -134,7 +134,7 @@
         "password": null,
         "database": "app",
         "bucket": null,
-        "params": { "fingerprints": [], "authToken": null, "clientName": null, "dialTimeoutMs": 10000 }
+        "params": { "fingerprints": [], "clientName": null, "dialTimeoutMs": 10000 }
       }
     },
     {
@@ -148,7 +148,6 @@
         "bucket": null,
         "params": {
           "fingerprints": ["SHA256:3b7c1f0a9d2e4c6b8a0f5d3e7c1b9a4f6d2e8c0b5a7f9d1e3c5b7a9f0d2e4c68"],
-          "authToken": null,
           "clientName": null,
           "dialTimeoutMs": 3000
         }
@@ -169,7 +168,6 @@
         "bucket": null,
         "params": {
           "fingerprints": ["SHA256:a1b2c3d4e5f60718293a4b5c6d7e8f900a1b2c3d4e5f60718293a4b5c6d7e8f9"],
-          "authToken": null,
           "clientName": null,
           "dialTimeoutMs": 10000
         },
@@ -197,7 +195,6 @@
             "SHA256:3b7c1f0a9d2e4c6b8a0f5d3e7c1b9a4f6d2e8c0b5a7f9d1e3c5b7a9f0d2e4c68",
             "SHA256:0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0"
           ],
-          "authToken": null,
           "clientName": null,
           "dialTimeoutMs": 10000
         },
@@ -218,24 +215,6 @@
         "bucket": null,
         "params": {
           "fingerprints": ["SHA256:3b7c1f0a9d2e4c6b8a0f5d3e7c1b9a4f6d2e8c0b5a7f9d1e3c5b7a9f0d2e4c68"],
-          "authToken": null,
-          "clientName": null,
-          "dialTimeoutMs": 10000
-        }
-      }
-    },
-    {
-      "name": "authToken maps to LoginRequest.token, not to the password slot",
-      "uri": "hoarddb://admin@n1/app?authToken=eyJhbGciOiJFZERTQSJ9.abc",
-      "expect": {
-        "hosts": [{ "host": "n1", "port": 7433 }],
-        "username": "admin",
-        "password": null,
-        "database": "app",
-        "bucket": null,
-        "params": {
-          "fingerprints": [],
-          "authToken": "eyJhbGciOiJFZERTQSJ9.abc",
           "clientName": null,
           "dialTimeoutMs": 10000
         }
@@ -250,7 +229,7 @@
         "password": "p@ss:word",
         "database": "app",
         "bucket": null,
-        "params": { "fingerprints": [], "authToken": null, "clientName": null, "dialTimeoutMs": 10000 }
+        "params": { "fingerprints": [], "clientName": null, "dialTimeoutMs": 10000 }
       },
       "redacted": "hoarddb://root:***@n1/app"
     },
@@ -263,7 +242,7 @@
         "password": null,
         "database": "my/db",
         "bucket": "Users",
-        "params": { "fingerprints": [], "authToken": null, "clientName": null, "dialTimeoutMs": 10000 }
+        "params": { "fingerprints": [], "clientName": null, "dialTimeoutMs": 10000 }
       }
     },
     {
@@ -277,7 +256,6 @@
         "bucket": null,
         "params": {
           "fingerprints": ["SHA256:3b7c1f0a9d2e4c6b8a0f5d3e7c1b9a4f6d2e8c0b5a7f9d1e3c5b7a9f0d2e4c68"],
-          "authToken": null,
           "clientName": null,
           "dialTimeoutMs": 10000
         }
@@ -292,7 +270,7 @@
         "password": null,
         "database": "app",
         "bucket": null,
-        "params": { "fingerprints": [], "authToken": null, "clientName": null, "dialTimeoutMs": 10000 }
+        "params": { "fingerprints": [], "clientName": null, "dialTimeoutMs": 10000 }
       }
     }
   ],
@@ -307,6 +285,7 @@
     { "name": "port is not a number", "uri": "hoarddb://n1:http/app", "error_contains": "port" },
     { "name": "unencoded at-sign in the password", "uri": "hoarddb://u:p@ss@host/app", "error_contains": "%40" },
     { "name": "insecure is refused in a URI", "uri": "hoarddb://host/app?insecure=true", "error_contains": "--insecure" },
+    { "name": "authToken is refused: login tokens no longer exist", "uri": "hoarddb://admin@n1/app?authToken=eyJhbGciOiJFZERTQSJ9.abc", "error_contains": "authToken", "error_excludes": ["eyJhbGciOiJFZERTQSJ9"] },
     { "name": "a replica-set parameter", "uri": "hoarddb://host/app?replicaSet=rs0", "error_contains": "replica" },
     { "name": "a write-concern parameter", "uri": "hoarddb://host/app?w=majority", "error_contains": "w" },
     { "name": "unknown parameter names the accepted set", "uri": "hoarddb://host/app?nonsense=1", "error_contains": "fingerprint" },
@@ -316,6 +295,15 @@
     { "name": "two fingerprints, three hosts", "uri": "hoarddb://n1,n2,n3/app?fingerprint=SHA256:3b7c1f0a9d2e4c6b8a0f5d3e7c1b9a4f6d2e8c0b5a7f9d1e3c5b7a9f0d2e4c68&fingerprint=SHA256:0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0", "error_contains": "3" },
     { "name": "a third path segment", "uri": "hoarddb://host/app/Users/extra", "error_contains": "path" },
     { "name": "fragments are not part of the grammar", "uri": "hoarddb://host/app#frag", "error_contains": "fragment" },
-    { "name": "dialTimeoutMs is not a number", "uri": "hoarddb://host/app?dialTimeoutMs=soon", "error_contains": "dialTimeoutMs" }
+    { "name": "dialTimeoutMs is not a number", "uri": "hoarddb://host/app?dialTimeoutMs=soon", "error_contains": "dialTimeoutMs" },
+    { "name": "password with an unencoded slash is refused without repeating it", "uri": "hoarddb://u:Zq7xK9Wm3pL/x@host/app", "error_contains": "percent-encode", "error_excludes": ["Zq7xK9Wm3pL", "Zq7"] },
+    { "name": "password with an unencoded question mark is refused without repeating it", "uri": "hoarddb://u:Zq7xK9Wm3pL?x@host/app", "error_contains": "percent-encode", "error_excludes": ["Zq7xK9Wm3pL", "Zq7"] },
+    { "name": "password with an extra at-sign is refused without repeating it", "uri": "hoarddb://u:p@Zq7xK9Wm3pL@host/app", "error_contains": "percent-encode", "error_excludes": ["Zq7xK9Wm3pL", "Zq7"] },
+    { "name": "password with a hash is refused without repeating it", "uri": "hoarddb://u:Zq7xK9Wm3pL#x@host/app", "error_contains": "fragment", "error_excludes": ["Zq7xK9Wm3pL", "Zq7"] },
+    { "name": "at-sign after the first slash is refused without repeating it", "uri": "hoarddb://u:p@host/app/Zq7xK9Wm3pL@x", "error_contains": "percent-encode", "error_excludes": ["Zq7xK9Wm3pL", "Zq7"] },
+    { "name": "bad percent-escape in the password is refused without repeating it", "uri": "hoarddb://u:Zq7xK9Wm3pL%zz@host/app", "error_contains": "percent-escape", "error_excludes": ["Zq7xK9Wm3pL", "Zq7"] },
+    { "name": "password-like parameter name with no at-sign is refused without repeating it", "uri": "hoarddb://host/app?Zq7xK9Wm3pL=1", "error_contains": "accepted parameters", "error_excludes": ["Zq7xK9Wm3pL", "Zq7"] },
+    { "name": "fingerprint value of the wrong length is refused without repeating it", "uri": "hoarddb://host/app?fingerprint=SHA256:Zq7xK9Wm3pL", "error_contains": "64", "error_excludes": ["Zq7xK9Wm3pL", "Zq7"] },
+    { "name": "fingerprint value with no prefix is refused without repeating it", "uri": "hoarddb://host/app?fingerprint=Zq7xK9Wm3pL", "error_contains": "SHA256:", "error_excludes": ["Zq7xK9Wm3pL", "Zq7"] }
   ]
 }

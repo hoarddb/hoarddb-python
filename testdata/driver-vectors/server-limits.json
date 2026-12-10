@@ -1,0 +1,17 @@
+{
+  "format": "hoarddb-server-limits/1",
+  "license": "Apache-2.0",
+  "max_users": 10000,
+  "max_user_grants": 64,
+  "max_user_result_bytes": 512,
+  "max_many_elements": 1000,
+  "min_salt_len": 16,
+  "max_salt_len": 64,
+  "argon2_hash_len": 32,
+  "min_argon2_memory_kib": 65536,
+  "max_argon2_memory_kib": 131072,
+  "min_argon2_iterations": 3,
+  "max_argon2_iterations": 6,
+  "min_argon2_threads": 1,
+  "max_argon2_threads": 16
+}

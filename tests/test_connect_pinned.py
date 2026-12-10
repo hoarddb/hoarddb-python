@@ -149,9 +149,11 @@ def test_an_unknown_key_with_nothing_configured_is_refused_with_the_three_ways(
     host = f"127.0.0.1:{server.port}"
     assert f"The server at {host} presented key {ids[0].fingerprint}" in err.message
     assert "Nothing was sent: your password never left this process." in err.message
-    assert f'`hoarddb.connect("hoarddb://{host}?fingerprint={ids[0].fingerprint}")`' in err.message
+    assert f'fingerprint="{ids[0].fingerprint}"' in err.message, (
+        "the pin, in the ring client's own argument"
+    )
     assert f"`python -m hoarddb trust {host}`" in err.message
-    assert "tls=`hoarddb.TlsOptions(on_unknown_server=hoarddb.accept_first_sight)`" in err.message
+    assert 'insecure_reason="why"' in err.message
 
 
 def test_a_callback_that_accepts_connects_and_records_the_key(
@@ -230,7 +232,7 @@ def test_use_known_servers_false_neither_reads_nor_writes_the_file(
     assert path.read_text().count("\n") == 1  # and nothing was appended
 
 
-def test_an_async_callback_on_the_sync_client_is_a_config_error_with_the_fix(
+def test_an_async_callback_on_the_sync_dial_is_a_config_error_with_the_fix(
     server: faketls.FakeTlsServer, tmp_path: Path
 ) -> None:
     async def accept(key: ServerKey) -> bool:
@@ -238,7 +240,7 @@ def test_an_async_callback_on_the_sync_client_is_a_config_error_with_the_fix(
 
     with pytest.raises(errors.ConfigError) as info:
         dial(server, tmp_path, on_unknown_server=accept)
-    assert "hoarddb.aio" in info.value.message
+    assert "RingClient" in info.value.message
     server.settle()
     assert server.bytes_received == 0
 
@@ -448,28 +450,7 @@ def test_a_callback_answer_other_than_true_does_not_trust_the_key(
     assert server.bytes_received == 0
 
 
-def test_a_callback_that_is_not_callable_fails_at_resolve_time() -> None:
-    from hoarddb._core import config
-
-    bad_callbacks: list[Any] = ["accept", True, 1, ["x"]]
-    for bad in bad_callbacks:
-        with pytest.raises(errors.ConfigError, match=r"on_unknown_server.*callable"):
-            config.resolve_options(
-                "hoarddb://u:p@h", {"tls": TlsOptions(on_unknown_server=bad)}, {}
-            )
-
-
 # --- security review L10: first-sight trust needs a file to remember it in -----------------------
-
-
-def test_accept_first_sight_without_the_known_servers_file_is_refused_at_resolve_time() -> None:
-    from hoarddb._core import config
-
-    tls = TlsOptions(use_known_servers=False, on_unknown_server=accept_first_sight)
-    with pytest.raises(errors.ConfigError, match="accept_first_sight") as caught:
-        config.resolve_options("hoarddb://u:p@h", {"tls": tls}, {})
-    assert "use_known_servers" in str(caught.value)
-    assert "insecure_reason" in str(caught.value)  # says how to get the behaviour on purpose
 
 
 def test_accept_first_sight_without_the_file_is_refused_at_dial_time_too(

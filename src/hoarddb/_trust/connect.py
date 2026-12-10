@@ -176,8 +176,8 @@ def settle(unknown: Unknown, answer: object, log: logging.Logger) -> None:
 
 def awaitable_callback_error() -> errors.ConfigError:
     return errors.ConfigError(
-        "on_unknown_server returned an awaitable, but this is the blocking client. "
-        "Use the asyncio client (import hoarddb.aio) or pass a plain function.",
+        "on_unknown_server returned an awaitable, but this dial is synchronous. Pass a plain "
+        "function, or use the ring client (RingClient.dial), which awaits one.",
         code="INVALID_OPTIONS",
         operation="connect",
     )

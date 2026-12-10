@@ -25,6 +25,9 @@ NAME_SCAN_GLOBS = ("docs/**/*.md", "scripts/*.sh")
 NAME_ALLOWED_FILES = ("docs/driver-python-spec.md",)
 # Imports are checked in the package and in the examples (what a reader copies).
 BOUNDARY_DIRS = ("src", "examples")
+# The import names of the runtime dependencies [project].dependencies declares: argon2-cffi, which
+# derives the login key (docs/dependency-argon2-cffi.md). A second one is a recorded decision first.
+RUNTIME_DEPENDENCY_IMPORTS = frozenset({"argon2"})
 
 # The product names the clean-room rule forbids anywhere in our own text. They are assembled from
 # pieces so that this file does not trip the very grep it implements.
@@ -79,9 +82,10 @@ def check_spdx(root: Path) -> list[str]:
 
 
 def check_boundary(root: Path) -> list[str]:
-    """Every import in ``src/`` and ``examples/`` is the standard library or ``hoarddb`` itself
-    (a server package such as ``hoardDB.transport`` is neither)."""
-    allowed = set(sys.stdlib_module_names) | {"hoarddb"}
+    """Every import in ``src/`` and ``examples/`` is the standard library, ``hoarddb`` itself or a
+    declared runtime dependency (a server package such as ``hoardDB.transport`` is none of them). An
+    example may also import a helper file that sits next to it (examples/ring/ringenv.py)."""
+    allowed = set(sys.stdlib_module_names) | {"hoarddb"} | RUNTIME_DEPENDENCY_IMPORTS
     problems: list[str] = []
     for path in _python_files(root, BOUNDARY_DIRS):
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
@@ -92,8 +96,13 @@ def check_boundary(root: Path) -> list[str]:
                 names = [node.module.split(".")[0]]
             else:
                 continue
+            siblings: set[str] = (
+                {sibling.stem for sibling in path.parent.glob("*.py")}
+                if "examples" in path.parts
+                else set()
+            )
             for name in names:
-                if name not in allowed:
+                if name not in allowed and name not in siblings:
                     problems.append(
                         f"{_rel(root, path)}:{node.lineno}: "
                         f"import of non-standard-library module {name!r}"

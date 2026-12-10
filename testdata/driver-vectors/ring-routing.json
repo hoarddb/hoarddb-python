@@ -1,0 +1,1632 @@
+{
+  "format": "hoarddb-ring-routing/1",
+  "license": "Apache-2.0",
+  "members": [
+    {
+      "id": "node-a",
+      "state": "active",
+      "client_address": "node-a.example:7433"
+    },
+    {
+      "id": "node-b",
+      "state": "active",
+      "client_address": "node-b.example:7433"
+    },
+    {
+      "id": "node-c",
+      "state": "active",
+      "client_address": "node-c.example:7433"
+    },
+    {
+      "id": "node-d",
+      "state": "down",
+      "client_address": "node-d.example:7433"
+    },
+    {
+      "id": "node-e",
+      "state": "active",
+      "client_address": ""
+    }
+  ],
+  "databases": [
+    {
+      "name": "app",
+      "rf": 3
+    },
+    {
+      "name": "logs",
+      "rf": 1
+    }
+  ],
+  "placements": [
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u0",
+      "encoded_id_hex": "5075300000",
+      "slot": 4363,
+      "copies": [
+        "node-b",
+        "node-a",
+        "node-e"
+      ],
+      "owner": "node-b"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u1",
+      "encoded_id_hex": "5075310000",
+      "slot": 4652,
+      "copies": [
+        "node-d",
+        "node-a",
+        "node-e"
+      ],
+      "owner": "node-a"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u2",
+      "encoded_id_hex": "5075320000",
+      "slot": 12,
+      "copies": [
+        "node-c",
+        "node-d",
+        "node-b"
+      ],
+      "owner": "node-c"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u3",
+      "encoded_id_hex": "5075330000",
+      "slot": 502,
+      "copies": [
+        "node-c",
+        "node-d",
+        "node-a"
+      ],
+      "owner": "node-c"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u4",
+      "encoded_id_hex": "5075340000",
+      "slot": 1506,
+      "copies": [
+        "node-c",
+        "node-b",
+        "node-e"
+      ],
+      "owner": "node-c"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u5",
+      "encoded_id_hex": "5075350000",
+      "slot": 6434,
+      "copies": [
+        "node-c",
+        "node-d",
+        "node-b"
+      ],
+      "owner": "node-c"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u6",
+      "encoded_id_hex": "5075360000",
+      "slot": 6229,
+      "copies": [
+        "node-a",
+        "node-b",
+        "node-e"
+      ],
+      "owner": "node-a"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u7",
+      "encoded_id_hex": "5075370000",
+      "slot": 309,
+      "copies": [
+        "node-c",
+        "node-b",
+        "node-d"
+      ],
+      "owner": "node-c"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u8",
+      "encoded_id_hex": "5075380000",
+      "slot": 3402,
+      "copies": [
+        "node-a",
+        "node-d",
+        "node-b"
+      ],
+      "owner": "node-a"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u9",
+      "encoded_id_hex": "5075390000",
+      "slot": 2682,
+      "copies": [
+        "node-b",
+        "node-e",
+        "node-d"
+      ],
+      "owner": "node-b"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u10",
+      "encoded_id_hex": "507531300000",
+      "slot": 7154,
+      "copies": [
+        "node-e",
+        "node-b",
+        "node-c"
+      ],
+      "owner": "node-e"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u11",
+      "encoded_id_hex": "507531310000",
+      "slot": 1508,
+      "copies": [
+        "node-a",
+        "node-e",
+        "node-d"
+      ],
+      "owner": "node-a"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u12",
+      "encoded_id_hex": "507531320000",
+      "slot": 4318,
+      "copies": [
+        "node-b",
+        "node-e",
+        "node-a"
+      ],
+      "owner": "node-b"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u13",
+      "encoded_id_hex": "507531330000",
+      "slot": 1679,
+      "copies": [
+        "node-a",
+        "node-b",
+        "node-d"
+      ],
+      "owner": "node-a"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u14",
+      "encoded_id_hex": "507531340000",
+      "slot": 4112,
+      "copies": [
+        "node-c",
+        "node-e",
+        "node-b"
+      ],
+      "owner": "node-c"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u15",
+      "encoded_id_hex": "507531350000",
+      "slot": 751,
+      "copies": [
+        "node-b",
+        "node-c",
+        "node-d"
+      ],
+      "owner": "node-b"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u16",
+      "encoded_id_hex": "507531360000",
+      "slot": 4098,
+      "copies": [
+        "node-e",
+        "node-d",
+        "node-a"
+      ],
+      "owner": "node-e"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u17",
+      "encoded_id_hex": "507531370000",
+      "slot": 4275,
+      "copies": [
+        "node-b",
+        "node-e",
+        "node-d"
+      ],
+      "owner": "node-b"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u18",
+      "encoded_id_hex": "507531380000",
+      "slot": 5504,
+      "copies": [
+        "node-b",
+        "node-a",
+        "node-e"
+      ],
+      "owner": "node-b"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u19",
+      "encoded_id_hex": "507531390000",
+      "slot": 8072,
+      "copies": [
+        "node-a",
+        "node-c",
+        "node-b"
+      ],
+      "owner": "node-a"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u20",
+      "encoded_id_hex": "507532300000",
+      "slot": 315,
+      "copies": [
+        "node-b",
+        "node-d",
+        "node-a"
+      ],
+      "owner": "node-b"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u21",
+      "encoded_id_hex": "507532310000",
+      "slot": 2723,
+      "copies": [
+        "node-a",
+        "node-e",
+        "node-b"
+      ],
+      "owner": "node-a"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u22",
+      "encoded_id_hex": "507532320000",
+      "slot": 3667,
+      "copies": [
+        "node-b",
+        "node-e",
+        "node-a"
+      ],
+      "owner": "node-b"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u23",
+      "encoded_id_hex": "507532330000",
+      "slot": 952,
+      "copies": [
+        "node-c",
+        "node-e",
+        "node-b"
+      ],
+      "owner": "node-c"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u24",
+      "encoded_id_hex": "507532340000",
+      "slot": 5726,
+      "copies": [
+        "node-d",
+        "node-b",
+        "node-c"
+      ],
+      "owner": "node-b"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u25",
+      "encoded_id_hex": "507532350000",
+      "slot": 1804,
+      "copies": [
+        "node-d",
+        "node-e",
+        "node-a"
+      ],
+      "owner": "node-e"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u26",
+      "encoded_id_hex": "507532360000",
+      "slot": 471,
+      "copies": [
+        "node-e",
+        "node-d",
+        "node-a"
+      ],
+      "owner": "node-e"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u27",
+      "encoded_id_hex": "507532370000",
+      "slot": 7428,
+      "copies": [
+        "node-d",
+        "node-a",
+        "node-b"
+      ],
+      "owner": "node-a"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u28",
+      "encoded_id_hex": "507532380000",
+      "slot": 3133,
+      "copies": [
+        "node-b",
+        "node-e",
+        "node-a"
+      ],
+      "owner": "node-b"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u29",
+      "encoded_id_hex": "507532390000",
+      "slot": 425,
+      "copies": [
+        "node-a",
+        "node-d",
+        "node-c"
+      ],
+      "owner": "node-a"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u30",
+      "encoded_id_hex": "507533300000",
+      "slot": 4989,
+      "copies": [
+        "node-c",
+        "node-b",
+        "node-a"
+      ],
+      "owner": "node-c"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u31",
+      "encoded_id_hex": "507533310000",
+      "slot": 4041,
+      "copies": [
+        "node-a",
+        "node-e",
+        "node-c"
+      ],
+      "owner": "node-a"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u32",
+      "encoded_id_hex": "507533320000",
+      "slot": 6029,
+      "copies": [
+        "node-d",
+        "node-c",
+        "node-e"
+      ],
+      "owner": "node-c"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u33",
+      "encoded_id_hex": "507533330000",
+      "slot": 3491,
+      "copies": [
+        "node-b",
+        "node-d",
+        "node-c"
+      ],
+      "owner": "node-b"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u34",
+      "encoded_id_hex": "507533340000",
+      "slot": 3844,
+      "copies": [
+        "node-d",
+        "node-a",
+        "node-e"
+      ],
+      "owner": "node-a"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u35",
+      "encoded_id_hex": "507533350000",
+      "slot": 2883,
+      "copies": [
+        "node-c",
+        "node-b",
+        "node-a"
+      ],
+      "owner": "node-c"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u36",
+      "encoded_id_hex": "507533360000",
+      "slot": 5748,
+      "copies": [
+        "node-d",
+        "node-e",
+        "node-c"
+      ],
+      "owner": "node-e"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u37",
+      "encoded_id_hex": "507533370000",
+      "slot": 885,
+      "copies": [
+        "node-e",
+        "node-b",
+        "node-a"
+      ],
+      "owner": "node-e"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u38",
+      "encoded_id_hex": "507533380000",
+      "slot": 7088,
+      "copies": [
+        "node-b",
+        "node-a",
+        "node-d"
+      ],
+      "owner": "node-b"
+    },
+    {
+      "database": "app",
+      "bucket": "users",
+      "id": "u39",
+      "encoded_id_hex": "507533390000",
+      "slot": 4768,
+      "copies": [
+        "node-a",
+        "node-b",
+        "node-e"
+      ],
+      "owner": "node-a"
+    },
+    {
+      "database": "logs",
+      "bucket": "events",
+      "id": "e0",
+      "encoded_id_hex": "5065300000",
+      "slot": 2451,
+      "copies": [
+        "node-e"
+      ],
+      "owner": "node-e"
+    },
+    {
+      "database": "logs",
+      "bucket": "events",
+      "id": "e1",
+      "encoded_id_hex": "5065310000",
+      "slot": 5409,
+      "copies": [
+        "node-a"
+      ],
+      "owner": "node-a"
+    },
+    {
+      "database": "logs",
+      "bucket": "events",
+      "id": "e2",
+      "encoded_id_hex": "5065320000",
+      "slot": 343,
+      "copies": [
+        "node-a"
+      ],
+      "owner": "node-a"
+    },
+    {
+      "database": "logs",
+      "bucket": "events",
+      "id": "e3",
+      "encoded_id_hex": "5065330000",
+      "slot": 275,
+      "copies": [
+        "node-c"
+      ],
+      "owner": "node-c"
+    },
+    {
+      "database": "logs",
+      "bucket": "events",
+      "id": "e4",
+      "encoded_id_hex": "5065340000",
+      "slot": 3184,
+      "copies": [
+        "node-c"
+      ],
+      "owner": "node-c"
+    },
+    {
+      "database": "logs",
+      "bucket": "events",
+      "id": "e5",
+      "encoded_id_hex": "5065350000",
+      "slot": 1786,
+      "copies": [
+        "node-e"
+      ],
+      "owner": "node-e"
+    },
+    {
+      "database": "logs",
+      "bucket": "events",
+      "id": "e6",
+      "encoded_id_hex": "5065360000",
+      "slot": 6936,
+      "copies": [
+        "node-a"
+      ],
+      "owner": "node-a"
+    },
+    {
+      "database": "logs",
+      "bucket": "events",
+      "id": "e7",
+      "encoded_id_hex": "5065370000",
+      "slot": 2137,
+      "copies": [
+        "node-c"
+      ],
+      "owner": "node-c"
+    },
+    {
+      "database": "logs",
+      "bucket": "events",
+      "id": "e8",
+      "encoded_id_hex": "5065380000",
+      "slot": 7321,
+      "copies": [
+        "node-d"
+      ],
+      "owner": ""
+    },
+    {
+      "database": "logs",
+      "bucket": "events",
+      "id": "e9",
+      "encoded_id_hex": "5065390000",
+      "slot": 3412,
+      "copies": [
+        "node-d"
+      ],
+      "owner": ""
+    },
+    {
+      "database": "logs",
+      "bucket": "events",
+      "id": "e10",
+      "encoded_id_hex": "506531300000",
+      "slot": 6711,
+      "copies": [
+        "node-b"
+      ],
+      "owner": "node-b"
+    },
+    {
+      "database": "logs",
+      "bucket": "events",
+      "id": "e11",
+      "encoded_id_hex": "506531310000",
+      "slot": 7436,
+      "copies": [
+        "node-a"
+      ],
+      "owner": "node-a"
+    },
+    {
+      "database": "logs",
+      "bucket": "events",
+      "id": "e12",
+      "encoded_id_hex": "506531320000",
+      "slot": 3899,
+      "copies": [
+        "node-b"
+      ],
+      "owner": "node-b"
+    },
+    {
+      "database": "logs",
+      "bucket": "events",
+      "id": "e13",
+      "encoded_id_hex": "506531330000",
+      "slot": 7170,
+      "copies": [
+        "node-e"
+      ],
+      "owner": "node-e"
+    },
+    {
+      "database": "logs",
+      "bucket": "events",
+      "id": "e14",
+      "encoded_id_hex": "506531340000",
+      "slot": 4610,
+      "copies": [
+        "node-b"
+      ],
+      "owner": "node-b"
+    },
+    {
+      "database": "logs",
+      "bucket": "events",
+      "id": "e15",
+      "encoded_id_hex": "506531350000",
+      "slot": 4125,
+      "copies": [
+        "node-a"
+      ],
+      "owner": "node-a"
+    },
+    {
+      "database": "logs",
+      "bucket": "events",
+      "id": "e16",
+      "encoded_id_hex": "506531360000",
+      "slot": 6431,
+      "copies": [
+        "node-d"
+      ],
+      "owner": ""
+    },
+    {
+      "database": "logs",
+      "bucket": "events",
+      "id": "e17",
+      "encoded_id_hex": "506531370000",
+      "slot": 4000,
+      "copies": [
+        "node-d"
+      ],
+      "owner": ""
+    },
+    {
+      "database": "logs",
+      "bucket": "events",
+      "id": "e18",
+      "encoded_id_hex": "506531380000",
+      "slot": 3240,
+      "copies": [
+        "node-c"
+      ],
+      "owner": "node-c"
+    },
+    {
+      "database": "logs",
+      "bucket": "events",
+      "id": "e19",
+      "encoded_id_hex": "506531390000",
+      "slot": 7949,
+      "copies": [
+        "node-b"
+      ],
+      "owner": "node-b"
+    },
+    {
+      "database": "logs",
+      "bucket": "events",
+      "id": "e20",
+      "encoded_id_hex": "506532300000",
+      "slot": 7791,
+      "copies": [
+        "node-c"
+      ],
+      "owner": "node-c"
+    },
+    {
+      "database": "logs",
+      "bucket": "events",
+      "id": "e21",
+      "encoded_id_hex": "506532310000",
+      "slot": 5151,
+      "copies": [
+        "node-e"
+      ],
+      "owner": "node-e"
+    },
+    {
+      "database": "logs",
+      "bucket": "events",
+      "id": "e22",
+      "encoded_id_hex": "506532320000",
+      "slot": 844,
+      "copies": [
+        "node-a"
+      ],
+      "owner": "node-a"
+    },
+    {
+      "database": "logs",
+      "bucket": "events",
+      "id": "e23",
+      "encoded_id_hex": "506532330000",
+      "slot": 4465,
+      "copies": [
+        "node-b"
+      ],
+      "owner": "node-b"
+    }
+  ],
+  "plans": [
+    {
+      "name": "a batch under the split threshold",
+      "split_min": 16,
+      "keys": [
+        {
+          "placement": 0,
+          "local": false
+        },
+        {
+          "placement": 1,
+          "local": false
+        },
+        {
+          "placement": 2,
+          "local": false
+        },
+        {
+          "placement": 3,
+          "local": false
+        },
+        {
+          "placement": 4,
+          "local": false
+        },
+        {
+          "placement": 5,
+          "local": false
+        },
+        {
+          "placement": 6,
+          "local": false
+        },
+        {
+          "placement": 7,
+          "local": false
+        },
+        {
+          "placement": 8,
+          "local": false
+        },
+        {
+          "placement": 9,
+          "local": false
+        },
+        {
+          "placement": 10,
+          "local": false
+        },
+        {
+          "placement": 11,
+          "local": false
+        },
+        {
+          "placement": 12,
+          "local": false
+        },
+        {
+          "placement": 13,
+          "local": false
+        },
+        {
+          "placement": 14,
+          "local": false
+        }
+      ],
+      "usable": [
+        "node-a",
+        "node-b",
+        "node-c"
+      ],
+      "dialled_usable": true,
+      "frames": [
+        {
+          "member": "",
+          "keys": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ]
+        }
+      ],
+      "unreachable": []
+    },
+    {
+      "name": "a batch split by owner",
+      "split_min": 16,
+      "keys": [
+        {
+          "placement": 0,
+          "local": false
+        },
+        {
+          "placement": 1,
+          "local": false
+        },
+        {
+          "placement": 2,
+          "local": false
+        },
+        {
+          "placement": 3,
+          "local": false
+        },
+        {
+          "placement": 4,
+          "local": false
+        },
+        {
+          "placement": 5,
+          "local": false
+        },
+        {
+          "placement": 6,
+          "local": false
+        },
+        {
+          "placement": 7,
+          "local": false
+        },
+        {
+          "placement": 8,
+          "local": false
+        },
+        {
+          "placement": 9,
+          "local": false
+        },
+        {
+          "placement": 11,
+          "local": false
+        },
+        {
+          "placement": 12,
+          "local": false
+        },
+        {
+          "placement": 13,
+          "local": false
+        },
+        {
+          "placement": 14,
+          "local": false
+        },
+        {
+          "placement": 15,
+          "local": false
+        },
+        {
+          "placement": 17,
+          "local": false
+        },
+        {
+          "placement": 18,
+          "local": false
+        },
+        {
+          "placement": 19,
+          "local": false
+        },
+        {
+          "placement": 20,
+          "local": false
+        },
+        {
+          "placement": 21,
+          "local": false
+        }
+      ],
+      "usable": [
+        "node-a",
+        "node-b",
+        "node-c"
+      ],
+      "dialled_usable": true,
+      "frames": [
+        {
+          "member": "node-a",
+          "keys": [
+            1,
+            6,
+            8,
+            10,
+            12,
+            17,
+            19
+          ]
+        },
+        {
+          "member": "node-b",
+          "keys": [
+            0,
+            9,
+            11,
+            14,
+            15,
+            16,
+            18
+          ]
+        },
+        {
+          "member": "node-c",
+          "keys": [
+            2,
+            3,
+            4,
+            5,
+            7,
+            13
+          ]
+        }
+      ],
+      "unreachable": []
+    },
+    {
+      "name": "the first copy is down",
+      "split_min": 1,
+      "keys": [
+        {
+          "placement": 1,
+          "local": false
+        },
+        {
+          "placement": 24,
+          "local": false
+        },
+        {
+          "placement": 25,
+          "local": false
+        },
+        {
+          "placement": 27,
+          "local": false
+        },
+        {
+          "placement": 32,
+          "local": false
+        },
+        {
+          "placement": 34,
+          "local": false
+        },
+        {
+          "placement": 36,
+          "local": false
+        }
+      ],
+      "usable": [
+        "node-a",
+        "node-b",
+        "node-c"
+      ],
+      "dialled_usable": true,
+      "frames": [
+        {
+          "member": "node-a",
+          "keys": [
+            0,
+            2,
+            3,
+            5
+          ]
+        },
+        {
+          "member": "node-b",
+          "keys": [
+            1
+          ]
+        },
+        {
+          "member": "node-c",
+          "keys": [
+            4,
+            6
+          ]
+        }
+      ],
+      "unreachable": []
+    },
+    {
+      "name": "the owner is not usable at RF 3",
+      "split_min": 1,
+      "keys": [
+        {
+          "placement": 2,
+          "local": false
+        },
+        {
+          "placement": 3,
+          "local": false
+        },
+        {
+          "placement": 4,
+          "local": false
+        },
+        {
+          "placement": 5,
+          "local": false
+        },
+        {
+          "placement": 7,
+          "local": false
+        },
+        {
+          "placement": 14,
+          "local": false
+        },
+        {
+          "placement": 23,
+          "local": false
+        },
+        {
+          "placement": 30,
+          "local": false
+        },
+        {
+          "placement": 32,
+          "local": false
+        },
+        {
+          "placement": 35,
+          "local": false
+        }
+      ],
+      "usable": [
+        "node-a",
+        "node-b"
+      ],
+      "dialled_usable": true,
+      "frames": [
+        {
+          "member": "node-a",
+          "keys": [
+            1
+          ]
+        },
+        {
+          "member": "node-b",
+          "keys": [
+            0,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            9
+          ]
+        },
+        {
+          "member": "",
+          "keys": [
+            8
+          ]
+        }
+      ],
+      "unreachable": []
+    },
+    {
+      "name": "the owner is not usable at RF 1",
+      "split_min": 1,
+      "keys": [
+        {
+          "placement": 43,
+          "local": false
+        },
+        {
+          "placement": 44,
+          "local": false
+        },
+        {
+          "placement": 47,
+          "local": false
+        },
+        {
+          "placement": 58,
+          "local": false
+        },
+        {
+          "placement": 60,
+          "local": false
+        }
+      ],
+      "usable": [
+        "node-a",
+        "node-b"
+      ],
+      "dialled_usable": true,
+      "frames": [
+        {
+          "member": "",
+          "keys": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ]
+        }
+      ],
+      "unreachable": []
+    },
+    {
+      "name": "the owner publishes no driver address",
+      "split_min": 1,
+      "keys": [
+        {
+          "placement": 10,
+          "local": false
+        },
+        {
+          "placement": 16,
+          "local": false
+        },
+        {
+          "placement": 25,
+          "local": false
+        },
+        {
+          "placement": 26,
+          "local": false
+        },
+        {
+          "placement": 36,
+          "local": false
+        },
+        {
+          "placement": 37,
+          "local": false
+        }
+      ],
+      "usable": [
+        "node-a",
+        "node-b",
+        "node-c"
+      ],
+      "dialled_usable": true,
+      "frames": [
+        {
+          "member": "node-a",
+          "keys": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "member": "node-b",
+          "keys": [
+            0,
+            5
+          ]
+        },
+        {
+          "member": "node-c",
+          "keys": [
+            4
+          ]
+        }
+      ],
+      "unreachable": []
+    },
+    {
+      "name": "every key is local",
+      "split_min": 1,
+      "keys": [
+        {
+          "placement": 0,
+          "local": true
+        },
+        {
+          "placement": 1,
+          "local": true
+        },
+        {
+          "placement": 2,
+          "local": true
+        },
+        {
+          "placement": 3,
+          "local": true
+        },
+        {
+          "placement": 4,
+          "local": true
+        },
+        {
+          "placement": 5,
+          "local": true
+        },
+        {
+          "placement": 6,
+          "local": true
+        },
+        {
+          "placement": 7,
+          "local": true
+        },
+        {
+          "placement": 8,
+          "local": true
+        },
+        {
+          "placement": 9,
+          "local": true
+        },
+        {
+          "placement": 11,
+          "local": true
+        },
+        {
+          "placement": 12,
+          "local": true
+        }
+      ],
+      "usable": [
+        "node-a",
+        "node-b",
+        "node-c"
+      ],
+      "dialled_usable": true,
+      "frames": [
+        {
+          "member": "node-a",
+          "keys": [
+            1,
+            3,
+            10
+          ]
+        },
+        {
+          "member": "node-b",
+          "keys": [
+            0,
+            2,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            11
+          ]
+        }
+      ],
+      "unreachable": []
+    },
+    {
+      "name": "local and plain keys in one call",
+      "split_min": 1,
+      "keys": [
+        {
+          "placement": 0,
+          "local": false
+        },
+        {
+          "placement": 9,
+          "local": false
+        },
+        {
+          "placement": 12,
+          "local": false
+        },
+        {
+          "placement": 15,
+          "local": false
+        },
+        {
+          "placement": 17,
+          "local": false
+        },
+        {
+          "placement": 18,
+          "local": false
+        },
+        {
+          "placement": 0,
+          "local": true
+        },
+        {
+          "placement": 2,
+          "local": true
+        },
+        {
+          "placement": 4,
+          "local": true
+        },
+        {
+          "placement": 5,
+          "local": true
+        },
+        {
+          "placement": 6,
+          "local": true
+        },
+        {
+          "placement": 7,
+          "local": true
+        }
+      ],
+      "usable": [
+        "node-a",
+        "node-b",
+        "node-c"
+      ],
+      "dialled_usable": true,
+      "frames": [
+        {
+          "member": "node-b",
+          "keys": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        }
+      ],
+      "unreachable": []
+    },
+    {
+      "name": "the dialled node cannot be used",
+      "split_min": 1,
+      "keys": [
+        {
+          "placement": 48,
+          "local": false
+        },
+        {
+          "placement": 49,
+          "local": false
+        },
+        {
+          "placement": 56,
+          "local": false
+        },
+        {
+          "placement": 57,
+          "local": false
+        }
+      ],
+      "usable": [
+        "node-a",
+        "node-b",
+        "node-c"
+      ],
+      "dialled_usable": false,
+      "frames": [
+        {
+          "member": "node-a",
+          "keys": [
+            0,
+            1,
+            2,
+            3
+          ]
+        }
+      ],
+      "unreachable": []
+    },
+    {
+      "name": "no member can be used",
+      "split_min": 1,
+      "keys": [
+        {
+          "placement": 0,
+          "local": false
+        },
+        {
+          "placement": 1,
+          "local": false
+        },
+        {
+          "placement": 2,
+          "local": false
+        },
+        {
+          "placement": 3,
+          "local": false
+        },
+        {
+          "placement": 4,
+          "local": false
+        }
+      ],
+      "usable": [],
+      "dialled_usable": false,
+      "frames": [],
+      "unreachable": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "name": "one key, its owner is usable",
+      "split_min": 1,
+      "keys": [
+        {
+          "placement": 1,
+          "local": false
+        }
+      ],
+      "usable": [
+        "node-a",
+        "node-b",
+        "node-c"
+      ],
+      "dialled_usable": true,
+      "frames": [
+        {
+          "member": "node-a",
+          "keys": [
+            0
+          ]
+        }
+      ],
+      "unreachable": []
+    },
+    {
+      "name": "one key, its owner cannot be used at RF 3",
+      "split_min": 1,
+      "keys": [
+        {
+          "placement": 2,
+          "local": false
+        }
+      ],
+      "usable": [
+        "node-a",
+        "node-b"
+      ],
+      "dialled_usable": true,
+      "frames": [
+        {
+          "member": "node-b",
+          "keys": [
+            0
+          ]
+        }
+      ],
+      "unreachable": []
+    },
+    {
+      "name": "one key, its owner cannot be used at RF 1",
+      "split_min": 1,
+      "keys": [
+        {
+          "placement": 43,
+          "local": false
+        }
+      ],
+      "usable": [
+        "node-a",
+        "node-b"
+      ],
+      "dialled_usable": true,
+      "frames": [
+        {
+          "member": "",
+          "keys": [
+            0
+          ]
+        }
+      ],
+      "unreachable": []
+    },
+    {
+      "name": "one key, nothing can be used",
+      "split_min": 1,
+      "keys": [
+        {
+          "placement": 0,
+          "local": false
+        }
+      ],
+      "usable": [],
+      "dialled_usable": false,
+      "frames": [],
+      "unreachable": [
+        0
+      ]
+    }
+  ]
+}
