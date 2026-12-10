@@ -19,7 +19,6 @@ so a live run in which the server does nothing fails.
 
 from __future__ import annotations
 
-import asyncio
 import inspect
 import re
 import secrets
@@ -330,15 +329,6 @@ async def _create_database(scene: Scene) -> None:
     )
     # None means the database was already there, from an earlier run against this ring.
     assert created is None or created.rf == 2
-    # BUG-1125: a keyed call routed with a view that does not list the database yet goes to the
-    # dialled node, which refuses a claim NOT_OWNER. Until the driver fix lands, wait until the
-    # cluster's own view lists the database, so the first routed call below sees it too.
-    for _ in range(40):
-        view = await must(scene.client).topology()
-        if any(row.name == scene.database for row in view.databases):
-            return
-        await asyncio.sleep(0.25)
-    raise AssertionError(f"the cluster's view never listed database {scene.database}")
 
 
 async def _create_bucket(scene: Scene) -> None:

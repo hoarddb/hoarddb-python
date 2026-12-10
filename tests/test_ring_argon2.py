@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """Argon2id, from argon2-cffi (docs/dependency-argon2-cffi.md): the driver hand-writes none of it.
-The oracle is the rows of scram-argon2id.json: the salted password the server's own code derives at
-the production cost. Node proves its own Argon2id against the RFC 9106 vector and node:crypto; this
-driver has no code of its own to prove, so what is tested is that the right function is called with
-the right arguments, and that the event loop is left alone while it runs."""
+The reference is the rows of scram-argon2id.json: the salted password the server's own code
+derives at the production cost. Node proves its own Argon2id against the RFC 9106 vector and
+node:crypto; this driver has no code of its own to prove, so what is tested is that the right
+function is called with the right arguments, and that the event loop is left alone while it runs."""
 
 from __future__ import annotations
 

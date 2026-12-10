@@ -3,7 +3,7 @@
 request row of ring-inputs.json whose class this driver writes must write its payload_hex, read
 back, and write again to the same bytes; every refused row must be refused (the writer from its
 intent where a typed call can form it, the reader from the bytes otherwise). The frozen rows are
-the oracle: nothing here is derived from the Go codec at run time."""
+the reference: nothing here is derived from the Go codec at run time."""
 
 from __future__ import annotations
 

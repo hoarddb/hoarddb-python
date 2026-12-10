@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """The members blob and the slot table of a topology reply. Every length is checked against the
 bytes left before anything is made from it, every number is the shortest form of its varint, and a
-refusal names the member of the reply that is wrong. The rows of the corpus are the oracle for what
-a good reply holds; the bytes of a bad one are written here by hand."""
+refusal names the member of the reply that is wrong. The rows of the corpus are the reference for
+what a good reply holds; the bytes of a bad one are written here by hand."""
 
 from __future__ import annotations
 

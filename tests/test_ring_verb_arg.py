@@ -3,7 +3,7 @@
 layout of the document it holds (it re-encodes to the same bytes), and a push many or put many
 carries 1 to 1000 elements. Both are decided by the writer before a byte is sent and by the reader
 on the bytes of a request, and the frozen corpus row of a push many with 1001 elements is the
-oracle."""
+reference."""
 
 from __future__ import annotations
 
