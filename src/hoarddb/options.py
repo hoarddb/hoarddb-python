@@ -1,13 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Connection options (spec 4.2)."""
+"""The two options a dial shares: a server's key and the TLS policy that decides to trust it."""
 
 from __future__ import annotations
 
-import logging
 import os
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import Any, Literal, TypedDict
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,27 +25,3 @@ class TlsOptions:
     use_known_servers: bool = True  # False: neither read nor write the file
     on_unknown_server: Callable[[ServerKey], bool] | None = None  # sync, or awaitable when async
     insecure_reason: str | None = None  # verification off; the reason is required and logged
-
-
-@dataclass(frozen=True, slots=True)
-class PoolOptions:
-    size: int = 4  # point lane
-    bulk_size: int = 2  # bulk lane
-    max_waiters: int = 1000
-    idle_timeout: float = 120.0  # seconds; a connection idle longer is closed at checkout
-
-
-class ConnectOptions(TypedDict, total=False):
-    hosts: Sequence[str | tuple[str, int]]
-    username: str
-    password: str
-    auth_token: str
-    database: str
-    bucket: str
-    tls: TlsOptions | Mapping[str, Any]
-    pool: PoolOptions | Mapping[str, Any]
-    dial_timeout: float
-    request_timeout: float
-    write_concern: Literal["one", "majority", "all"]
-    client_name: str
-    logger: logging.Logger

@@ -1,0 +1,149 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Writes src/hoarddb/ring/_constants.py from the shared corpus's
+``driver-vectors/ring-constants.json`` (``clients/testdata/`` in the monorepo, ``testdata/`` at
+the repository root in the exported repository), the file the Go wire module generates from its
+own source. The installed wheel ships without the testdata directory, so the numbers and document
+tables are compiled in; a test holds the compiled copy to the file, and this script is how it is
+refreshed: ``python scripts/gen_ring_constants.py``."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any, cast
+
+PACKAGE_ROOT = Path(__file__).resolve().parent.parent
+
+
+def vector_file(relative: str) -> Path:
+    """A file of the shared corpus: the repository's own ``testdata/`` first (the exported
+    repository), then the one beside it (``clients/testdata/`` in the monorepo). A missing file
+    names both places it looked."""
+    package_tree = PACKAGE_ROOT / "testdata" / relative
+    shared_tree = PACKAGE_ROOT.parent / "testdata" / relative
+    for candidate in (package_tree, shared_tree):
+        if candidate.is_file():
+            return candidate
+    raise FileNotFoundError(
+        f"vector file {relative!r} not found: looked in {package_tree} and {shared_tree}"
+    )
+
+
+SOURCE = vector_file("driver-vectors/ring-constants.json")
+TARGET = PACKAGE_ROOT / "src" / "hoarddb" / "ring" / "_constants.py"
+
+MEMBER_FLAGS = ("optional", "written_when_empty", "present_zero_written")
+
+
+def by_name(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """A list of {name, value} rows as a dict keyed by the wire module's own names."""
+    return {row["name"]: row["value"] for row in rows}
+
+
+def literal(value: Any, depth: int = 0) -> str:
+    """A Python literal in the form ruff format leaves alone: double quotes, one entry a line,
+    a trailing comma."""
+    pad = "    " * (depth + 1)
+    close = "    " * depth
+    if isinstance(value, dict):
+        mapping = cast("dict[str, Any]", value)
+        if not mapping:
+            return "{}"
+        rows = "".join(
+            f"{pad}{json.dumps(key)}: {literal(item, depth + 1)},\n"
+            for key, item in mapping.items()
+        )
+        return "{\n" + rows + close + "}"
+    if isinstance(value, (list, tuple)):
+        items = cast("list[Any]", value)
+        if not items:
+            return "[]"
+        rows = "".join(f"{pad}{literal(item, depth + 1)},\n" for item in items)
+        return "[\n" + rows + close + "]"
+    if isinstance(value, bool) or value is None:
+        return repr(value)
+    if isinstance(value, (int, str)):
+        return json.dumps(value)
+    raise TypeError(f"no literal for {value!r}")
+
+
+def member_literal(member: dict[str, Any], depth: int) -> str:
+    pad = "    " * (depth + 1)
+    close = "    " * depth
+    parts = [f"{pad}name={json.dumps(member['name'])},", f"{pad}type={json.dumps(member['type'])},"]
+    for flag in MEMBER_FLAGS:
+        if member.get(flag):
+            parts.append(f"{pad}{flag}=True,")
+    for key in ("element", "element_document"):
+        if key in member:
+            parts.append(f"{pad}{key}={json.dumps(member[key])},")
+    return "MemberSpec(\n" + "\n".join(parts) + "\n" + close + ")"
+
+
+def document_literal(document: dict[str, Any]) -> str:
+    members = "".join(
+        f"            {member_literal(member, 3)},\n" for member in document["members"]
+    )
+    return (
+        "DocumentSpec(\n"
+        f"        name={json.dumps(document['name'])},\n"
+        "        members=(\n" + members + "        ),\n"
+        "    )"
+    )
+
+
+def render(file: dict[str, Any]) -> str:
+    families = {family: by_name(rows) for family, rows in file["words"].items()}
+    documents = "".join(
+        f"    {json.dumps(document['name'])}: {document_literal(document)},\n"
+        for document in file["documents"]
+    )
+    blocks = [
+        ("OPCODE", "dict[str, int]", by_name(file["opcodes"])),
+        ("WRITE_CLASS", "dict[str, int]", by_name(file["write_classes"])),
+        ("READ_CLASS", "dict[str, int]", by_name(file["read_classes"])),
+        ("VERB", "dict[str, int]", by_name(file["verbs"])),
+        ("UPDATE_OPERATOR", "dict[str, int]", by_name(file["update_operators"])),
+        ("KEY_TAG", "dict[str, int]", by_name(file["key_tags"])),
+        ("AGGREGATE_KIND", "dict[str, int]", by_name(file["aggregate_kinds"])),
+        ("METRIC", "dict[str, int]", by_name(file["metrics"])),
+        ("LIMIT", "dict[str, int]", by_name(file["limits"])),
+        ("TRAILER", "dict[str, Any]", file["trailer"]),
+        ("VALUE_RULES", "dict[str, Any]", file["value_rules"]),
+        ("TYPE_WORDS", "dict[str, Any]", file["type_words"]),
+        ("WORDS", "dict[str, dict[str, str]]", families),
+        ("CODES", "list[dict[str, Any]]", file["codes"]),
+    ]
+    out = [
+        "# SPDX-License-Identifier: Apache-2.0",
+        '"""GENERATED by scripts/gen_ring_constants.py from',
+        "clients/testdata/driver-vectors/ring-constants.json.",
+        "",
+        "Do not edit: change the wire module, regenerate the JSON, then run",
+        "``python scripts/gen_ring_constants.py``. Names are the wire module's own (OpRingList,",
+        'RingClassGet, VerbPush), so a name here finds its definition there."""',
+        "",
+        "from __future__ import annotations",
+        "",
+        "from typing import Any, Final",
+        "",
+        "from hoarddb.ring._tables import DocumentSpec, MemberSpec",
+        "",
+        f"RING_CONSTANTS_FORMAT: Final = {json.dumps(file['format'])}",
+        "",
+    ]
+    for name, annotation, value in blocks:
+        out.append(f"{name}: Final[{annotation}] = {literal(value)}")
+        out.append("")
+    out.append("DOCUMENTS: Final[dict[str, DocumentSpec]] = {")
+    out.append(documents + "}")
+    out.append("")
+    return "\n".join(out)
+
+
+def main() -> None:
+    TARGET.write_text(render(json.loads(SOURCE.read_text(encoding="utf-8"))), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

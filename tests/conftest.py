@@ -7,6 +7,9 @@ import pytest
 
 import faketls
 
+# tests/held/ holds vector tests that pytest does not collect; see its README.md.
+collect_ignore = ["held"]
+
 
 @pytest.fixture(params=["sync", "async"])
 def mode(request: pytest.FixtureRequest) -> str:

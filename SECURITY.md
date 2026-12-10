@@ -2,14 +2,14 @@
 
 ## Reporting a vulnerability
 
-Please do not open a public issue for a security problem. Report it privately
-with GitHub's private vulnerability reporting: open the **Security** tab of this
-repository (hoarddb-python on GitHub, under the hoarddb organisation) and choose
-**Report a vulnerability**.
+Report a security problem privately, not in a public issue:
 
-Include what you found, the version or commit, and the steps to reproduce it.
-We read every report and will reply in the advisory thread.
+1. Open the **Security** tab of the hoarddb-python repository on GitHub.
+2. Choose **Report a vulnerability**.
+3. Describe what you found, the version or commit, and the steps to reproduce it.
+
+We read every report and reply in the advisory thread.
 
 ## Supported versions
 
-hoarddb-python is pre-release. Fixes are made on the main branch.
+hoarddb-python is pre-release. Fixes go to the main branch.

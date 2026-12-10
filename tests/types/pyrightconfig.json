@@ -1,8 +1,0 @@
-{
-  "typeCheckingMode": "strict",
-  "pythonVersion": "3.11",
-  "include": ["."],
-  "extraPaths": ["../../src"],
-  "enableTypeIgnoreComments": false,
-  "reportUnnecessaryTypeIgnoreComment": true
-}

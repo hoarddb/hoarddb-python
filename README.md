@@ -1,283 +1,317 @@
-# hoarddb (Python driver)
+# hoarddb: the Python driver for hoardDB
 
-The official Python driver for [hoardDB](https://hoarddb.com): blocking (`import hoarddb`) and
-`asyncio` (`import hoarddb.aio`), one API, no runtime dependencies.
+hoardDB is a distributed database. Its nodes form a ring that holds many small buckets, and each
+document can carry its own queues, stacks, keyed stores and heaps. This package is its Python
+driver:
 
-**Status: pre-release (0.0.0, unreleased), and it does not speak the ring protocol yet.** Nothing here
-is published to PyPI and the API can still change. Python 3.11 or newer on Linux or macOS. Licence:
-Apache-2.0 (see `LICENSE`). Read the next section before you build on it.
+- `hoarddb.ring`: the asyncio client.
+- `hoarddb.ring.blocking`: the same calls as plain functions.
 
-## What this driver reaches on a v1.1 server
+It needs Python 3.11 or newer on Linux or macOS. Its one runtime dependency is `argon2-cffi`, which
+derives the login key. The driver is pre-release (0.0.0): it is not on PyPI yet, and the API can
+still change. Licensed under Apache-2.0; see `LICENSE`.
 
-A hoardDB v1.1 server is a ring server: a bucket declares fields, and a field can be a store (a queue, a
-table, a heap) that every document carries for itself. The `hoarddb` command line, `hoarddb dump` and
-`hoarddb restore` work on that data.
+## Quickstart (ring cluster)
 
-This driver was written before the ring. It sends the opcodes of the server's earlier single-store engine,
-in which a bucket has one of six store types. A v1.1.0 server still answers those opcodes, and this is
-what was found by running the driver against one:
+You need Python 3.11 or later (`python --version`). The server listens on port 7433, and its account
+is `admin`.
 
-- **Works:** connecting, pinning, `python -m hoarddb trust` (it showed the server's key), `create_database`, `create_bucket`, `put`,
-  `upsert`, `get`, `update`, `delete`, `exists`, `insert`, `insert_many`, `find`, `count`, `info`,
-  `list_buckets`, `push`, `pop` and `peek`, and the store-field verbs. Every file in `examples/` runs to
-  the end, and the quick start below runs any number of times.
-- **`pop` returns a list.** One document by default, up to 100 with `pop(limit=...)`, in pop order; an
-  empty queue is `[]`. A store field's `pop` returns a list of `FieldEntry` in the same way.
-- **On a hash or btree bucket `put` inserts; `upsert` replaces.** A `put` (or an `insert`) of a key that
-  already holds a document is refused with `DocumentExistsError` and nothing is written. Replace a
-  document with `upsert(key, doc)`, which also creates it when it is missing, or change some of its
-  fields with `update`. The other store types answer a `put` of a held key differently: a heap replaces
-  the entry, a fifo or lifo appends a second entry with the same `_id_`, and a blob bucket refuses
-  `put` and `insert` altogether (`InvalidArgumentError`; use `put_blob`).
-- **Its data is separate.** Its databases and buckets live in the earlier engine's own store. Nothing it
-  creates is visible to the `hoarddb` command line or to a ring client, nothing created there is visible
-  to it, and `hoarddb dump` does not include it.
-- **Its data is on one node.** A v1.1.0 server refuses to start in the earlier engine's replicated mode,
-  so on a cluster each node answers these opcodes from its own local store: a write through this driver
-  stays on the node that took it and is not copied to the others.
-- **There is no ring client for Python yet.** The Go module `github.com/hoarddb/hoarddb-go` has one, in
-  its package `ring`.
-
-## Five minutes
-
-The blocks below are run by the test suite against a real server, straight from this text, and they
-run against a v1.1.0 server any number of times.
-
-**1. A virtual environment, then the install** (one terminal):
+**Step 1.** Build the wheel from a clone and install it into a virtual environment:
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-# The driver is not published to PyPI: install it from a clone of this repository.
 git clone git@github.com:hoarddb/hoarddb-python.git
-pip install ./hoarddb-python
+python -m pip install build && python -m build --wheel hoarddb-python
+mkdir hello && cd hello && python -m venv .venv && . .venv/bin/activate
+pip install ../hoarddb-python/dist/hoarddb-*.whl
 ```
 
-**2. The server** (a second terminal). Build `hoarddb-server` from
-[`github.com/hoarddb/hoarddb-server`](https://github.com/hoarddb/hoarddb-server) (no release binary is
-published yet) and start it with a root password of your choosing:
+**Step 2.** Build `hoarddb-server` from
+[`github.com/hoarddb/hoarddb-server`](https://github.com/hoarddb/hoarddb-server) and start it
+with a password:
 
 ```bash
 HOARDDB_ROOT_PASSWORD='choose-a-long-password' hoarddb-server
 ```
 
-Started from a terminal with no password set, it asks for one instead. The root user is `admin`. At
-**every** start the server logs the key fingerprint it will present, on its
-`TCP driver listener listening` line:
+It logs one line with its key fingerprint.
 
-```
-{"msg":"TCP driver listener listening","address":"127.0.0.1:7433","fingerprint":"SHA256:<64 hex digits>"}
-```
-
-**3. The client terminal.** Set the password you chose
-(`export HOARDDB_ROOT_PASSWORD='choose-a-long-password'`), then the pin. `<SHA256:64-hex-digits copied from the log line>` is the
-`fingerprint` value of the log line above, from `SHA256:` to the last hex digit; each server mints its
-own key, so this one value is yours alone:
+**Step 3.** In a second terminal, set the password and the fingerprint. Copy the fingerprint whole, from
+`SHA256:` to the last character:
 
 ```bash
-export HOARDDB_URI='hoarddb://localhost:7433/app?fingerprint=<SHA256:64-hex-digits copied from the log line>'
+export HOARDDB_ROOT_PASSWORD='choose-a-long-password'
+export HOARDDB_FINGERPRINT='SHA256:8c63...2796'
 ```
 
-No pin yet? Run `python -m hoarddb trust localhost:7433` once, check the fingerprint it shows against
-the server's log line, answer `yes`, and use `hoarddb://localhost:7433/app` with no `?fingerprint=` (see
-"Trusting a server" below).
+**Step 4.** Save this as `first.py`:
 
-Because the URI is in the environment, the script is `hoarddb.connect()` and a fingerprint, a password
-or a host never appears in code. Client (`quickstart.py`), blocking:
-
-<!-- block: quickstart -->
-```python
-import hoarddb
-
-# connect() with no argument reads HOARDDB_URI; the user and password come from
-# HOARDDB_ROOT_USER and HOARDDB_ROOT_PASSWORD (the user defaults to "admin").
-with hoarddb.connect() as client:
-    client.create_database("app", if_not_exists=True)
-    users = client.database("app").create_bucket("users", "hash", if_not_exists=True)
-
-    users.upsert("ada", {"name": "Ada", "age": 36})     # put() would refuse a second run
-    print(users.get("ada")["name"])                        # Ada
-    for user in users.find({"age": {"$gte": 30}}):
-        print(user["name"])                                 # Ada
-```
-
-Run it with `python quickstart.py`. The same program, `asyncio` (`quickstart_async.py`):
-
-<!-- block: quickstart-async -->
 ```python
 import asyncio
-import hoarddb.aio as hoarddb
+import os
+
+from hoarddb.ring import RingClient, RingFieldDecl, read_document
+
 
 async def main() -> None:
-    async with hoarddb.connect() as client:
+    client = await RingClient.dial(
+        address=os.environ.get("HOARDDB_ADDR", "localhost:7433"),
+        user="admin",
+        password=os.environ.get("HOARDDB_ROOT_PASSWORD"),
+        fingerprint=os.environ.get("HOARDDB_FINGERPRINT"),
+    )
+    try:
         await client.create_database("app", if_not_exists=True)
-        users = await client.database("app").create_bucket("users", "hash", if_not_exists=True)
+        await client.create_bucket(
+            "app",
+            "User",
+            [
+                RingFieldDecl("Name", "string"),
+                RingFieldDecl("Purchases", "fifoStore"),  # each user's own queue
+            ],
+        )
 
-        await users.upsert("ada", {"name": "Ada", "age": 36})
-        print((await users.get("ada"))["name"])
-        async for user in users.find({"age": {"$gte": 30}}):
-            print(user["name"])
+        users = client.bucket("app", "User")
+        ada = users["ada"]
+        await ada.upsert({"Name": "Ada"})
+        purchases = ada.store("Purchases")
+        await purchases.push({"item": "coffee"})
+
+        profile = read_document(await ada.get())
+        bought = read_document(await purchases.pop())
+        print(f"{profile['Name']} bought {bought['item']}")
+    finally:
+        await client.aclose()
+
 
 asyncio.run(main())
 ```
 
-Typed, with a `TypedDict`, a queue and a bucket's declaration, in the same five minutes (it runs after
-the steps above, in the same shell, so `HOARDDB_URI` is set):
+**Step 5.** Run it:
 
-<!-- block: typed -->
-```python
-from typing import TypedDict
-import hoarddb
-
-class User(TypedDict, total=False):
-    name: str
-    age: int
-
-with hoarddb.connect() as client:
-    db = client.database("app")
-    db.create_bucket("users", "hash", if_not_exists=True)
-    users = db.hash("users", doc_type=User)                # HashBucket[User]; no I/O
-    jobs = db.create_bucket("jobs", "fifo", if_not_exists=True)
-    jobs.push({"task": "welcome-email", "to": "ada"})
-    for item in jobs.peek(limit=5):                         # none removed, pop order
-        print(item["task"])
-    done = jobs.pop()                                       # a list: [] when the queue is empty
-
-    decl = users.info()                                     # BucketDeclaration; one round trip
-    print(decl.name, decl.type, decl.entries)
-    for store in decl.store_fields:
-        print(" ", store.name, store.engine)
+```bash
+python first.py
 ```
+
+It prints `Ada bought coffee`. You can run it again: `create_database` with `if_not_exists`, the
+same `create_bucket` and `upsert` are all safe to repeat, and `pop` removes what `push` added.
+
+`Purchases` is a store field: every `User` document has its own queue, so Ada's and Bob's
+purchases stay apart. `ada.store("Purchases")` is a handle on Ada's queue and sends nothing until
+you call a method on it. `users["ada"]` is short for `users.entity("ada")`.
+
+### Without asyncio
+
+Use the blocking client in a script or a notebook. Save this as `first_blocking.py`:
+
+```python
+import os
+
+from hoarddb.ring import RingFieldDecl, read_document
+from hoarddb.ring.blocking import BlockingClient
+
+client = BlockingClient.dial(
+    address=os.environ.get("HOARDDB_ADDR", "localhost:7433"),
+    user="admin",
+    password=os.environ.get("HOARDDB_ROOT_PASSWORD"),
+    fingerprint=os.environ.get("HOARDDB_FINGERPRINT"),
+)
+try:
+    client.create_database("app", if_not_exists=True)
+    client.create_bucket(
+        "app",
+        "User",
+        [
+            RingFieldDecl("Name", "string"),
+            RingFieldDecl("Purchases", "fifoStore"),  # each user's own queue
+        ],
+    )
+
+    users = client.bucket("app", "User")
+    ada = users["ada"]
+    ada.upsert({"Name": "Ada"})
+    purchases = ada.store("Purchases")
+    purchases.push({"item": "coffee"})
+
+    profile = read_document(ada.get())
+    bought = read_document(purchases.pop())
+    print(f"{profile['Name']} bought {bought['item']}")
+finally:
+    client.close()
+```
+
+```bash
+python first_blocking.py
+```
+
+It prints `Ada bought coffee` too. The blocking classes have the same method names and parameters
+as the asyncio ones; they run the calls on a helper thread. Threads can share one client. `close()`
+stops its thread.
+
+### The calls
+
+On the asyncio client you `await` every call; on the blocking client (`BlockingClient`,
+`BlockingBucket`, `BlockingEntity`, `BlockingStore`) it is a plain call. An entity handle
+(`bucket[id]`) and a store handle (`entity.store(field)`) make the same bucket call with the id
+and field filled in, so use whichever reads better.
+
+| Group | Client | Bucket | Entity | Store |
+|---|---|---|---|---|
+| Connect | `RingClient.dial`, `aclose` (`close` when blocking) | | | |
+| Databases and buckets | `create_database`, `create_database_with_storage`, `create_database_buffered`, `create_bucket`, `create_bucket_expiring`, `alter_bucket`, `drop_bucket`, `drop_bucket_expecting`, `show_buckets`, `show_databases`, `describe_database`, `describe_bucket`, `alter_database`, `alter_database_durable`, `sync_database`, `topology` | `info` | | |
+| Users and roles | `create_user`, `alter_user`, `drop_user`, `grant_role`, `revoke_role`, `show_users`, `describe_user`, `password_min_length` | | | |
+| The cluster | `describe_node`, `seeding_status`, `seeding_retry`, `seeding_forget`, `upgrade_status`, `finalize` | | | |
+| Cluster members | `join`, `join_with_key`, `promote`, `leave`, `remove_node`, `replace_node`, `replace_node_with_key` | | | |
+| Documents | `get_many`, `new_batch` | `get`, `get_fields`, `get_expanded`, `insert`, `upsert`, `update`, `delete`, `get_many` | `get`, `get_fields`, `get_expanded`, `insert`, `upsert`, `update`, `delete` | |
+| A batch of writes | `new_batch` | `in_` | | |
+| Queues and stacks (fifoStore, lifoStore) | | `push`, `push_many`, `pop`, `pop_n` | | `push`, `push_many`, `pop`, `pop_n` |
+| Leases (fifoStore, lifoStore) | | `claim`, `ack`, `release`, `extend`, `lease_get` | | `claim`, `ack`, `release`, `extend`, `lease_get` |
+| Keyed stores (hashStore, btreeStore) | | `put`, `put_many`, `inc`, `inc_after`, `take` | | `put`, `put_many`, `inc`, `inc_after`, `take` |
+| Heaps (heapStore) | | `push_heap`, `push_heap_many` | | `push_heap`, `push_heap_many` |
+| Reading a store | | `peek`, `peek_keyed`, `store_get`, `store_list`, `store_list_expanded`, `store_count` | | `peek`, `peek_keyed`, `get`, `list`, `list_expanded`, `count` |
+| Aggregates | | `sum`, `sum_by`, `count_by`, `describe_store` | | `sum`, `sum_by`, `count_by`, `describe` |
+| Handles | `bucket` | `entity`, `field`, `bucket["id"]`, `in_` | `store` | |
+| Retries | `next_request_id` | | | |
+
+- **Fields.** A bucket's fields are `RingFieldDecl(name, type, of, expire_path, aggregates)`. One
+  create declares any of the six store types, the expiry of the bucket and of each queue, and the
+  aggregates a store keeps.
+- **Results.** `get`, `get_fields`, `pop`, `take`, `peek`, `store_get`, `describe_store` and
+  `get_many` return BSON bytes. `read_document(data)` turns them into a dict. Admin calls return
+  typed results such as `RingDatabasePage`, `RingBucketInfo`, `RingUserList` and
+  `RingNodeDescription`.
+- **Pages.** `store_list`, `store_list_expanded` and `peek_keyed` return a page: the elements, the
+  keys of a hash or btree store, the priorities of a heap, and a `cursor`. Read on while `more` is
+  true.
+- **Options.** Every call takes a last argument `call=CallOptions(timeout=..., request_id=...)`.
+  `timeout` bounds the whole call, in seconds. `request_id` retries a write under the id it had.
+  Cancelling the task ends an asyncio call.
+- **Many elements.** `push_many`, `push_heap_many` and `put_many` write 1 to 1000 elements in one
+  call, all or none. Name the entries with `KeyedEntry(key, element)` and
+  `HeapEntry(entry_id, priority, element)`. Split a longer list into several calls.
+- **Aggregates.** `sum`, `sum_by` and `count_by` read an aggregate the bucket declares on the store
+  field. `describe_store` lists the ones it keeps.
+
+### Batches
+
+A batch sends writes on any buckets in one call:
+
+1. `batch = client.new_batch()`
+2. Queue writes on `bucket.in_(batch)`. They return `None`.
+3. `await batch.send()` returns one answer per operation, in queue order.
+
+A batch is not a transaction. A refused operation does not stop the others; its refusal is that
+operation's `error` in the result. A frame holds at most 255 operations, so the driver splits a
+larger batch into frames of 255. Sending the same batch again reuses each frame's request id, so
+the server applies it only once.
+
+### Retries
+
+The driver resends a call by itself when that is safe, always under the call's one request id:
+
+- a call the server refused with `NO_QUORUM`, `LEASE_LAPSED`, `DECL_UNAVAILABLE` or `STOPPING`,
+  after a wait that starts at 100 ms and doubles up to 5 s, with jitter;
+- a call that was never sent;
+- a read whose connection closed.
+
+A write whose connection closed after it was sent goes once more, at once, to the same node. The
+node remembers the request ids it applied, so the write applies at most once. If that resend is
+lost too, the call raises `UnknownOutcomeError`, which names the request id to retry with. Pass
+`no_resend=True` to `dial` to send every frame only once. `examples/ring/cluster.py` shows a retry
+under a kept id.
+
+Admin calls:
+
+- `create_database`, `create_bucket` and the admin reads (`describe_*`, `show_*`,
+  `seeding_status`, `upgrade_status`, `sync_database`) are resent after a refusal too: they are
+  safe to repeat. Their `write_outcome` keeps the least certain answer of all sends. If it is
+  `unknown`, read the cluster's state back.
+- `sync_database` is not resent when a member's log failed an fsync, because that does not clear
+  by itself.
+- Alters, drops, membership calls and `finalize` are never resent; you decide.
+- The five account changes take `CallOptions(request_id=...)`, so retrying under the same id does
+  not apply twice. Other admin commands take no request id; their `UNAVAILABLE` is reported as
+  `unknown`, so read the state back.
+
+### Examples
+
+`examples/ring/` in the repository has one runnable program per group of calls (they are not in
+the wheel):
+
+| File | Shows |
+|---|---|
+| `quickstart.py`, `quickstart_blocking.py` | the programs above |
+| `documents.py` | documents |
+| `queues.py` | queues, stacks and leases |
+| `keyed_stores.py` | hash and btree stores |
+| `cluster.py` | the cluster and retries |
+| `admin.py` | databases, buckets, accounts and cluster state |
+| `blocking.py` | the blocking client |
+
+Run one from the root of the clone, in the virtual environment from step 1, after the two `export`
+lines of step 3:
+
+```bash
+python examples/ring/documents.py
+```
+
+They connect through `examples/ring/ringenv.py`, which reads `HOARDDB_ADDR`,
+`HOARDDB_ROOT_PASSWORD` and `HOARDDB_FINGERPRINT`.
 
 ## Trusting a server
 
-A hoardDB server has a self-signed key and no certificate authority, so the driver checks the key
-itself, **before** it sends a password. If it does not know the key, `connect` raises `TlsTrustError`
-and sends nothing. There are three ways to say "this is my server", in this order of preference:
+A hoardDB server has a self-signed key and no certificate authority. The driver checks the key
+before it sends a password. If it does not know the key, `RingClient.dial` raises `TlsTrustError`
+and sends nothing. Tell it which server to trust in one of three ways, best first:
 
-1. **Pin it** (production, CI): put the fingerprint from the server's startup line in the URI, as in
-   step 3 above (`?fingerprint=SHA256:...`), or pass `tls=hoarddb.TlsOptions(fingerprints=[...])`. A
-   key that differs from the pin is refused naming both fingerprints, and never retried.
-2. **Trust it once from a terminal:** `python -m hoarddb trust localhost:7433` shows the fingerprint,
-   asks, and records the key in `~/.hoarddb/known_servers` (the file the `hoarddb` command-line tool
-   shares); afterwards a bare `hoarddb://localhost` works. It sends no password and writes nothing unless
-   you answer yes.
-3. **Local development only:** `tls=hoarddb.TlsOptions(on_unknown_server=hoarddb.accept_first_sight)`
-   trusts the first key a host shows and records it.
+1. **Pin the key** (production, CI). Pass `fingerprint="SHA256:..."` from the server's startup line
+   to `dial`, or pass `known_servers_path=` to read another `known_servers` file. A different key
+   is refused, naming both fingerprints, and never retried.
+2. **Trust it once from a terminal.** Run `python -m hoarddb trust localhost:7433`. It shows the
+   fingerprint, asks, and on yes records the key in `~/.hoarddb/known_servers`, the file the
+   `hoarddb` command-line tool also reads. After that, `dial` needs no `fingerprint`. It sends no
+   password.
+3. **A throwaway server on this machine.** Pass `insecure_reason="why"` to `dial`. The check is
+   off, and the reason is printed as a warning on every dial.
 
-Options 2 and 3 are trust on first use: they are weaker than a pin, because anyone present at the first
-connection could show you a different key. A key that later **changes** is refused in every case.
-
-## The six store types
-
-A bucket has a store type, and each type has its own verbs. Each example is a single file you can run
-after step 3 (`python examples/hash.py`), any number of times.
-
-| Type | Use it for | Verbs | Example |
-|---|---|---|---|
-| hash | documents by key | `put`, `upsert`, `get`, `update`, `delete`, `find`, `count` | `examples/hash.py` |
-| btree | documents by key, in key order | the hash verbs plus `range`, `first`, `last` | `examples/btree.py` |
-| fifo | a queue | `push`, `pop`, `pop(limit=...)`, `peek` | `examples/fifo.py` |
-| lifo | a stack | `push`, `pop`, `pop(limit=...)`, `peek` | `examples/lifo.py` |
-| heap | the highest priority first | `push(priority=...)`, `pop`, `pop(limit=...)`, `peek` | `examples/heap.py` |
-| blob | bytes with metadata | `put_blob`, `get_blob` | `examples/blob.py` |
-
-A document can also carry stores of its own (`user.Purchases` is that user's own FIFO):
-`examples/store_fields.py`. A bucket can declare field types that the server enforces:
-`examples/typed_bucket.py`. A miss is a value, not an error: `get` of a missing key is `None`.
-
-On a hash or btree bucket `put` stores a new document and never replaces one: a key that already holds
-a document raises `DocumentExistsError`, and nothing is written. `upsert` replaces the document, or
-creates it. That rule is the keyed buckets' own. Through the generic `Bucket`, a `put` of a held key
-replaces the entry on a heap and appends a second entry with the same `_id_` on a fifo or lifo, with no
-error; on a blob bucket `put` and `insert` are refused with `InvalidArgumentError` (use `put_blob`).
-
-`pop` removes what it returns and always answers a list, as `peek` does: one document unless you pass
-`limit` (1 to 100), and `[]` when there is nothing to take.
+The second way trusts the first connection: anyone in the middle at that moment could show you a
+different key, so a pin is stronger. A key that later changes is refused in every case.
 
 ## Errors
 
-Every failure is a `hoarddb.HoardDBError` (or a subclass such as `NotFoundError`, `TlsTrustError`,
-`ConnectionFailedError`). `err.message` is the server's sentence verbatim, `err.hint` is what the driver
-adds (the fix, in this driver's own calls), `err.retryable` says whether repeating the same call is safe, and for a
-write `err.write_outcome` is `"applied"`, `"not_applied"` or `"unknown"`.
+Every error the driver raises is a `hoarddb.HoardDBError`, so one `except` catches them all.
 
-## Cancellation (asyncio)
+A refusal from a ring node is a `hoarddb.RingError`, a subclass, with:
 
-When a task is cancelled while a write is in flight, the driver closes the connection that was in use and
-re-raises `asyncio.CancelledError`; it never swallows it. The server cannot be told to stop, so **a
-cancelled write is not known to have happened**: it may be stored or not. A write that must complete
-even if its caller is cancelled is protected with `asyncio.shield`, and the caller then learns the
-outcome before the cancellation continues:
+- `err.code`: the code name, such as `NOT_FOUND`, `DOCUMENT_EXISTS` or `MOVED`;
+- `err.message`: the server's sentence, word for word, with the fix it knows;
+- `err.detail`: structured detail, for the codes that define it;
+- `err.error_class`: the group, one of `not_found`, `exists`, `permission`, `invalid`,
+  `too_large`, `unavailable`, `moved`, `schema`, `conflict`, `cluster`, `corrupt`;
+- `err.write_outcome`: for a keyed write, a batch operation or a create, `"applied"`,
+  `"not_applied"` or `"unknown"`. A create is several writes, so a create whose last step was
+  applied still reports `"unknown"`.
 
-<!-- block: shield -->
-```python
-# A write that must not be abandoned by a cancelled caller: shield it, then await the result.
-write = asyncio.ensure_future(users.put("ada", doc))
-try:
-    result = await asyncio.shield(write)
-except asyncio.CancelledError:
-    result = await write        # the write was not cancelled; learn its outcome first
-    raise                       # then let the cancellation continue
-```
+A ring refusal is also an instance of the matching driver class, so `except hoarddb.NotFoundError`
+catches a ring `NOT_FOUND` and `except hoarddb.DocumentExistsError` a ring `DOCUMENT_EXISTS`. A
+request the driver cannot build raises `InvalidArgumentError` before anything is sent. Bytes that
+break the wire layout raise `ProtocolError`.
 
-A call that needs a definite answer within a time limit is wrapped in `asyncio.timeout` instead.
+## Repository layout
 
-## Retries
-
-`err.retryable` tells **you** whether repeating your own call, unchanged, is safe and can succeed; it is
-not a statement about what the driver did. The driver retries reads, and a write only when the server
-says nothing was applied and that waiting can help:
-
-- A **read** (`get`, `exists`, `find`, `range`, `count`, `peek`, `ping`, ...) is retried once on a new
-  connection when the connection is found closed or lost, and with backoff inside the call's deadline
-  when the server says `UNAVAILABLE` or `OVERLOADED`.
-- A **write** (`put`, `upsert`, `insert`, `insert_many`, `push`, `pop`, `delete`, `update`, `put_blob`) is
-  resent by the driver in one case only: the server answers `UNAVAILABLE` with
-  `write_outcome="not_applied"`, so nothing was written and the same request may succeed a moment
-  later; it is then resent with backoff inside the call's deadline. It is never resent after a lost
-  connection, a timeout or any answer whose outcome is not `not_applied`, because there is no
-  idempotency key on the wire: a resend could undo someone else's newer write, or push twice.
-- `write_outcome="not_applied"` means nothing was written. It does not mean `retryable`: a refusal such
-  as `DocumentExistsError` or `InvalidArgumentError` is `not_applied` and **not** retryable, because the
-  same call fails the same way. `retryable` is true when the request never left (nothing was sent) or
-  the server was unavailable with nothing applied.
-- If the outcome is `"unknown"`, read the state back before repeating (`upsert`, `delete` and `$set` can
-  be repeated after that; a repeated `put` of a document that did land is refused with
-  `DocumentExistsError`; `push`, `pop` and `$inc` must not be repeated). A `pop` whose answer is lost
-  says how many entries it may have removed; an `insert_many` that failed part-way says how many
-  documents were written and is always `"unknown"`: resend only `docs[written_count:]`.
-- DDL (`create_*`, `drop_*`) is never retried either.
-- A **failed login is never retried** in a loop. `RATE_LIMITED` is surfaced at once, with
-  `retryable=True` meaning *you* may try again later.
-- There is no `retry_writes` option.
-
-## Compatibility
-
-| Driver | Server | What was run |
-|---|---|---|
-| 0.0.0 (unreleased) | hoardDB v1.1.0, the earlier engine's store only | Run and passing: the 533 server tests that need one node (`pytest -m server`, leaving out the two three-node files), which include the 204 single-node vectors of the opcodes this driver sends, the README blocks, and every file in `examples/` run twice. Not run: the 33 tests of `tests/conformance/test_leg3_cluster.py` and `test_leg9_cluster.py`, which start three nodes in the earlier engine's replicated mode; a v1.1.0 server refuses to start in it. Not replayed: the 63 single-node vectors of opcodes this driver does not send |
-
-## Where things are
-
-| Path | What it is |
+| Path | Holds |
 |---|---|
-| `handbook/` | The handbook this driver was built from: the earlier engine's wire contract, authentication, trust, errors, operations and testing. The ring protocol is in the handbook of the `hoarddb-go` repository. |
-| `testdata/` | The wire, URI and BSON vectors this driver replays. |
-| `examples/` | The runnable examples of this README. |
-| `scripts/fetch-server.sh` | Downloads the test server binary named in `testing/server.json`; no test-server release is published yet. See `testing/README.md`. |
-| `CHANGELOG.md` | Every user-visible change before 1.0. |
+| `src/hoarddb/` | the driver |
+| `examples/ring/` | the runnable examples |
+| `testdata/` | the wire test vectors shared by every hoardDB driver |
+| `CHANGELOG.md` | every user-visible change |
 
 ## Contributing
 
-- The driver never imports or copies code from the hoardDB server, and a payload change that is not
-  reflected in the vectors is a bug in both.
-- `handbook/` and `testdata/` are not edited here. If the handbook is silent or contradicts the
-  vectors, open an issue with the exact wording and the vector or section it concerns.
-- Run `pytest -q -m "not server"` for everything that needs no server. The rest needs a
-  `hoarddb-server` binary you built: `export HOARDDB_SERVER_BIN=/path/to/hoarddb-server`, then `pytest -q`.
-  Against v1.1.0, run the tests that need one node:
-  `pytest -q -m server --deselect tests/conformance/test_leg3_cluster.py --deselect tests/conformance/test_leg9_cluster.py`
-  (533 tests, all passing). The two files left out hold the 33 three-node tests: they start the earlier
-  engine's replicated mode, which a v1.1.0 server refuses at start, so they cannot run against it. A
-  test-server download (`scripts/fetch-server.sh`) is not available yet.
+- Run `pytest -q`. It needs no server, no network and no `HOARDDB_*` variable: a fake ring node
+  answers the tests. The same run checks style and types with `ruff`, `ruff format --check`,
+  `mypy --strict` and `pyright` in strict mode.
+- Check the wheel and the sdist with `python scripts/smoke_dist.py --build`. It builds both,
+  installs the wheel in a clean virtual environment and runs the README quickstarts there.
+- `testdata/` is shared by every hoardDB driver and is not edited here. A payload change must match
+  the vectors. If the vectors look wrong, open an issue naming the vector.
+- The driver never imports or copies code from the hoardDB server.

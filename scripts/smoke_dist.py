@@ -4,10 +4,11 @@
     python -m build            # needs hatchling and build (not installed everywhere)
     python scripts/smoke_dist.py dist/*.whl dist/*.tar.gz
 
-checks that the wheel is pure Python (``py3-none-any``), declares no dependency, carries
-``py.typed`` and the licence, still says ``Private :: Do Not Upload``, and that its Python files
-carry the SPDX line; that the sdist can rebuild such a wheel; and, in a CLEAN virtual environment
-with no package index, that the wheel installs, imports, and answers ``python -m hoarddb --help``.
+checks that the wheel is pure Python (``py3-none-any``), declares no dependency but argon2-cffi,
+carries ``py.typed`` and the licence, still says ``Private :: Do Not Upload``, and that its Python
+files carry the SPDX line; that the sdist can rebuild such a wheel; and, in a CLEAN virtual
+environment with no package index, that the wheel installs, imports, and answers
+``python -m hoarddb --help``.
 
 With ``--build`` it runs ``python -m build`` first, into a temporary directory. Exit status 0 means
 every check passed; each failure is printed with the fix.
@@ -15,6 +16,9 @@ every check passed; each failure is printed with the fix.
 
 from __future__ import annotations
 
+import asyncio
+import os
+import re
 import subprocess
 import sys
 import tarfile
@@ -24,6 +28,15 @@ from email.parser import Parser
 from pathlib import Path
 
 SPDX = "# SPDX-License-Identifier: Apache-2.0"
+# The one runtime dependency (docs/dependency-argon2-cffi.md); a wheel naming another is refused.
+RUNTIME_DEPENDENCY = "argon2-cffi"
+
+
+def _is_declared_dependency(requirement: str) -> bool:
+    name = re.split(r"[<>=!~;\[ (]", requirement.strip(), maxsplit=1)[0]
+    return name.lower() == RUNTIME_DEPENDENCY
+
+
 NOT_SHIPPED = ("tests/", "handbook/", "testdata/", "docs/", "examples/", ".cache/")
 
 
@@ -38,10 +51,11 @@ def _metadata(text: str) -> tuple[dict[str, list[str]], str]:
 def check_metadata(text: str, where: str) -> list[str]:
     fields, _ = _metadata(text)
     problems: list[str] = []
-    if "Requires-Dist" in fields:
+    unknown = [d for d in fields.get("Requires-Dist", []) if not _is_declared_dependency(d)]
+    if unknown:
         problems.append(
-            f"{where}: Requires-Dist {fields['Requires-Dist']}: the driver has no runtime "
-            "dependency; remove it from [project].dependencies"
+            f"{where}: Requires-Dist {unknown}: the driver's one runtime dependency is "
+            f"{RUNTIME_DEPENDENCY}; remove the others from [project].dependencies"
         )
     if "Private :: Do Not Upload" not in fields.get("Classifier", []):
         problems.append(f"{where}: the classifier 'Private :: Do Not Upload' is missing")
@@ -101,6 +115,46 @@ def check_sdist(path: Path) -> list[str]:
     return problems
 
 
+FORMS = (("asyncio", "RingClient.dial"), ("blocking", "BlockingClient.dial"))
+EXPECTED_OUTPUT = "Ada bought coffee"
+
+
+def check_quickstart(
+    python: str, scratch: Path, readme: Path, environment: dict[str, str] | None = None
+) -> list[str]:
+    """Runs each README quickstart as written with ``python`` against the one-node fake ring (the
+    real Argon2id login) and names a form that fails or prints something else. The rig lives in
+    this process; the program under test is the interpreter given, which may be a clean venv."""
+    here = Path(__file__).resolve().parent.parent
+    for extra in (here / "src", here / "tests"):
+        if str(extra) not in sys.path:
+            sys.path.insert(0, str(extra))
+    from quickstartrun import quickstart_of, run_quickstart
+
+    text = readme.read_text(encoding="utf-8")
+    problems: list[str] = []
+    for label, marker in FORMS:
+        try:
+            source = quickstart_of(text, marker)
+        except LookupError:
+            problems.append(
+                f"the {label} quickstart: the README has no python block that calls {marker}"
+            )
+            continue
+        project = scratch / label
+        project.mkdir(parents=True, exist_ok=True)
+        done = asyncio.run(run_quickstart(source, project, python, extra_environment=environment))
+        if done.code != 0:
+            problems.append(
+                f"the {label} quickstart exited {done.code}: {done.stderr.strip()[-600:]}"
+            )
+        elif done.stdout.strip() != EXPECTED_OUTPUT:
+            problems.append(
+                f"the {label} quickstart printed {done.stdout.strip()!r}, not {EXPECTED_OUTPUT!r}"
+            )
+    return problems
+
+
 def run(command: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
     return subprocess.run(command, capture_output=True, text=True, cwd=cwd, timeout=600)
 
@@ -121,12 +175,25 @@ def smoke_in_clean_venv(wheel: Path, scratch: Path) -> list[str]:
     extra = [p for p in listing if not p.startswith(("hoarddb==", "pip==", "setuptools=="))]
     if extra:
         problems.append(f"the clean environment holds more than the driver: {extra}")
+    # The one dependency comes now, after the check that the wheel itself brought nothing: from
+    # the index, or from the directory in HOARDDB_SMOKE_FIND_LINKS when there is no network. It
+    # comes before the import, because the ring client derives the login key with it when the
+    # package is imported.
+    links = os.environ.get("HOARDDB_SMOKE_FIND_LINKS")
+    offline = ["--no-index", "--find-links", links] if links else []
+    needed = run([python, "-m", "pip", "install", *offline, RUNTIME_DEPENDENCY])
+    if needed.returncode != 0:
+        problems.append(
+            f"pip could not install {RUNTIME_DEPENDENCY}: {needed.stderr.strip()[-400:]}"
+        )
+        return problems
     imported = run(
         [
             python,
             "-I",
             "-c",
-            "import hoarddb, hoarddb.aio; print(hoarddb.__version__, hoarddb.__file__)",
+            "import hoarddb, hoarddb.ring, hoarddb.ring.blocking; "
+            "print(hoarddb.__version__, hoarddb.__file__)",
         ],
         cwd=scratch,
     )
@@ -135,7 +202,11 @@ def smoke_in_clean_venv(wheel: Path, scratch: Path) -> list[str]:
     helped = run([python, "-I", "-m", "hoarddb", "--help"], cwd=scratch)
     if helped.returncode != 0 or "python -m hoarddb trust" not in helped.stdout:
         problems.append(f"python -m hoarddb --help failed: {helped.stderr.strip()[-300:]}")
+    problems += check_quickstart(python, scratch / "quickstart", ROOT / "README.md", None)
     return problems
+
+
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def main(argv: list[str]) -> int:

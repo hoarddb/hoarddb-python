@@ -77,6 +77,14 @@ def test_a_good_wheel_and_a_good_sdist_pass(tmp_path: Path) -> None:
     assert smoke_dist.check_sdist(sdist(tmp_path)) == []
 
 
+def test_the_one_runtime_dependency_is_allowed_and_only_that(tmp_path: Path) -> None:
+    declared = GOOD_METADATA + "Requires-Dist: argon2-cffi<26,>=23.1.0\n"
+    assert smoke_dist.check_wheel(wheel(tmp_path, metadata=declared)) == []
+    assert smoke_dist.check_sdist(sdist(tmp_path, metadata=declared)) == []
+    both = declared + "Requires-Dist: requests\n"
+    assert any("requests" in p for p in smoke_dist.check_wheel(wheel(tmp_path, metadata=both)))
+
+
 @pytest.mark.parametrize(
     ("what", "make", "needle"),
     [
