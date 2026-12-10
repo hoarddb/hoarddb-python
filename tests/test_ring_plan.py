@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """plan_frames: the pure split of a get-many's keys by owner. The 14 plans of ring-routing.json are
-the oracle (the server's own placement code made them, and the Go driver passes the same rows); the
-cut of a frame at 255 keys is the wire's limit, which a 256th key breaks."""
+the reference (the server's own placement code made them, and the Go driver passes the same rows);
+the cut of a frame at 255 keys is the wire's limit, which a 256th key breaks."""
 
 from __future__ import annotations
 

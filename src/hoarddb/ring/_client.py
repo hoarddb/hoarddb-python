@@ -58,7 +58,7 @@ from hoarddb.ring._header_cache import HeaderCache
 if TYPE_CHECKING:
     from hoarddb.ring._batch import RingBatch
 
-from hoarddb.ring._keyed import RingKeyedRequest
+from hoarddb.ring._keyed import CLAIM, RingKeyedRequest
 from hoarddb.ring._login import LoginOptions, RingLogin
 from hoarddb.ring._members import dial_address
 from hoarddb.ring._outcome import (
@@ -186,6 +186,12 @@ def _end_keyed_answer(
     if request.read is not None:
         return error
     return cast("BaseException", settle_write_unavailable(error, request_id, trail))
+
+
+def _reroute_on_stale(request: RingKeyedRequest) -> bool:
+    """Whether ``request`` is sent once more, by a fresh view, after a refusal that says the view is
+    old: only a claim, the one keyed request a non-owner refuses instead of forwarding."""
+    return request.read is None and request.write is not None and request.write.klass == CLAIM
 
 
 class RingClient:
@@ -348,6 +354,12 @@ class RingClient:
         when the first request is routed to it. The pool of a member that left is retired and
         forgotten, except the pool the client was dialled at: every call that is not routed goes
         out on that one whatever the view says. The first view starts the background task.
+
+        Two callers may reach it now: the background poll and the one a claim refused NOT_OWNER
+        waits for before it is sent again. Comparing the views and storing the newer one is one
+        step on the event loop, because nothing here awaits between the comparison and the store,
+        so an older view is never stored last and a pool is retired once. Keep it that way: an
+        await added between the comparison and the store would let the older view win.
         Internal."""
         if self._closing.is_set():
             return  # a closed client starts no background work
@@ -1094,7 +1106,7 @@ class RingClient:
         deadline: Deadline,
     ) -> bytes:
         """One attempt of a lone keyed request: a send to the member the view names, and at most
-        one more, in three cases only:
+        one more, in four cases only:
 
         - no byte of the first send left this process (the member could not be dialled, was
           retired, or its connection closed before the frame was written). Nothing can have been
@@ -1108,6 +1120,12 @@ class RingClient:
           not with no_resend. The owner keeps the last request ids it applied, so the resend is
           applied at most once. It never goes to another copy: whether a copy that becomes owner
           holds that window is not something the driver can know.
+        - the request is a claim, and the node refused it NOT_OWNER or STALE_EPOCH. Nothing was
+          written, and a node that does not own the slot never forwards a claim (every other keyed
+          request it forwards), so a claim routed by an old view, such as one taken before its
+          database was created, could not succeed until the background refresh ran. The view is
+          fetched at once and the claim sent once more, under the same request id, to the owner the
+          view now names. A second refusal is returned as it came. Not with no_resend.
 
         When the resend cannot be made, or is lost too, the write's outcome is unknown and the
         error says so and names the id to retry with. Whatever the resend got, a refusal included,
@@ -1148,6 +1166,18 @@ class RingClient:
                     pool,
                 )
             except Exception as error:
+                if (
+                    send == 1
+                    and stale_view(error)
+                    and _reroute_on_stale(request)
+                    and not self.no_resend
+                    and not deadline.expired()
+                ):
+                    # The node refused before the claim took effect, and a non-owner never
+                    # forwards a claim, so only a fresh view gets it to its owner: fetch it now
+                    # and send once more.
+                    await self._poll_view(deadline.within(MEMBER_DIAL_TIMEOUT))
+                    continue
                 if lost is not None:
                     raise UnknownOutcomeError(error, request_id) from error
                 ended = ended_after_send(error)
@@ -1274,11 +1304,15 @@ class RingClient:
             with contextlib.suppress(Exception):
                 await pool.links[0].dial(Deadline(MEMBER_DIAL_TIMEOUT), False)
 
-    async def _poll_view(self) -> None:
+    async def _poll_view(self, deadline: Deadline | None = None) -> None:
         """Asks one node for the topology, sending the numbers of the held view so that a node
         whose view matches answers "unchanged" without the table, and holds a view that is not
         older. It asks the dialled node while that is reachable, else the reachable member with the
-        smallest id. A failed poll changes nothing: the next one asks again."""
+        smallest id. A failed poll changes nothing: the next one asks again.
+
+        The background loop passes no ``deadline`` and the poll is bounded by the member dial
+        timeout alone; the one a claim refused NOT_OWNER waits for before it is sent again is
+        bounded by the call's deadline too. Internal."""
         held = self._view
         if held is None:
             return
@@ -1297,10 +1331,11 @@ class RingClient:
             if reachable is None:
                 return
             pool = reachable
+        bounded = deadline if deadline is not None else Deadline(MEMBER_DIAL_TIMEOUT)
         # The poll is the only thing that failed: the held view is still the best there is, and
         # the next poll asks again.
         with contextlib.suppress(Exception):
-            topology = await self.topology_at(pool, held.topology, Deadline(MEMBER_DIAL_TIMEOUT))
+            topology = await self.topology_at(pool, held.topology, bounded)
             if topology is not held.topology:
                 self.hold_view(topology)
 

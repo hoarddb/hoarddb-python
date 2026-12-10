@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """RING_GET_MANY: one client prologue, a count byte (1 to 255), then each key as a 2-byte length and
 the body of a RING_KEYED get (0x81) or get_fields (0x89) read; the reply is a RING_REPLY with an
-outcome and one answer per key. The frozen rows are the oracle: every request this driver writes is
-the row's bytes, every request the server refused is refused here from its bytes in the server's own
-words, and every reply decodes to the answers its keys came to."""
+outcome and one answer per key. The frozen rows are the reference: every request this driver writes
+is the row's bytes, every request the server refused is refused here from its bytes in the server's
+own words, and every reply decodes to the answers its keys came to."""
 
 from __future__ import annotations
 

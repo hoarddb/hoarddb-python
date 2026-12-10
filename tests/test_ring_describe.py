@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """describe_bucket: the request the client writes and the header it reads out of the reply. The
-rows of the corpus are the oracle: the request writes the payload_hex of "ring admin: describe a
+rows of the corpus are the reference: the request writes the payload_hex of "ring admin: describe a
 bucket", and the reply row reads as the bucket the corpus says it is. A reply that is not for
 describe_bucket, or whose bucket id is not 16 lowercase hex digits, is refused by name. Node's
 ring-describe tests, one for one."""

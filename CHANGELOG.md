@@ -124,6 +124,11 @@ describe no code in this package.
 
 ### Fixed
 
+- **A claim made right after `create_database` no longer fails with NOT_OWNER.** A claim is the one
+  keyed call a node does not forward, so a claim routed by a view taken before its database existed
+  went to the dialled node and came back NOT_OWNER until the background refresh ran. The driver now
+  fetches the view at once (bounded by the call's deadline) and sends the claim once more, under the
+  same request id, to the owner the new view names. A second refusal is returned as it came.
 - **The test suite runs in the published repository.** The tests look for each vector folder in
   the repository's own `testdata/` first and then in the `testdata/` beside it, and a missing folder
   names both places they looked.

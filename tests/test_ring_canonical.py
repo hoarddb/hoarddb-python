@@ -3,7 +3,7 @@
 RING_COUNT and the reply, from the member tables of ring-constants.json. Requests are written
 strictly and a reply is read strictly except for one thing: a top-level member the table does not
 know is skipped, so a server one version ahead can add an optional member. The frozen rows are the
-oracle.
+reference.
 
 Python has one int, so Node's "an int64 the reader cannot hold exactly is a bigint" is simply an
 int, and a bigint where an int32 belongs is a bool here (the wrong type that Python can spell).

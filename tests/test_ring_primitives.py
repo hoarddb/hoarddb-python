@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """The pieces every RING_KEYED payload starts with: the 20-byte prologue, the class byte, the
 40-byte header and the encoded document id, plus the uvarint the member and slot tables use. The
-frozen ring-inputs rows are the oracle: each keyed row's payload begins with exactly these bytes.
+frozen ring-inputs rows are the reference: each keyed row's payload begins with exactly these bytes.
 """
 
 from __future__ import annotations
