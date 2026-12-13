@@ -275,7 +275,7 @@
     }
   ],
   "invalid": [
-    { "name": "a foreign scheme", "uri": "mongodb://localhost/app", "error_contains": "is not a hoardDB scheme" },
+    { "name": "a foreign scheme", "uri": "http://localhost/app", "error_contains": "is not a hoardDB scheme" },
     { "name": "DNS SRV form refused by name", "uri": "hoarddb+srv://cluster.example.com/app", "error_contains": "SRV" },
     { "name": "TLS-naming scheme variant", "uri": "hoarddb+tls://localhost/app", "error_contains": "hoarddb+tls" },
     { "name": "no host", "uri": "hoarddb:///app", "error_contains": "host" },

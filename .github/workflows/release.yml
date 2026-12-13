@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: Apache-2.0
+
+name: release
+
+# Publishes to PyPI when a version tag is pushed. No token lives in this
+# repository: PyPI trusted publishing exchanges this workflow's OIDC identity
+# for a short-lived upload credential. One-time owner setup on pypi.org
+# (Account, Publishing, add a pending publisher): project "hoarddb", owner
+# "hoarddb", repository "hoarddb-python", workflow "release.yml", environment
+# "pypi". Then create the GitHub environment "pypi" (a required reviewer there
+# is the last gate before an upload).
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install build twine
+      # A tag that disagrees with src/hoarddb/_version.py would publish the
+      # wrong number under the right name, and PyPI never lets a number be reused.
+      - name: Tag matches the package version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version=$(python -c 'import runpy; print(runpy.run_path("src/hoarddb/_version.py")["__version__"])')
+          test "v${version}" = "${GITHUB_REF_NAME}" || { echo "tag ${GITHUB_REF_NAME} but _version.py says ${version}" >&2; exit 1; }
+          test "${version}" != "0.0.0" || { echo "refusing to publish 0.0.0" >&2; exit 1; }
+      - run: python -m build
+      - run: python -m twine check --strict dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    # A manual run builds and checks but never uploads.
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

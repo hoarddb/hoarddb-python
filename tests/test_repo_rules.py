@@ -82,7 +82,7 @@ def test_pyproject_declares_one_runtime_dependency() -> None:
     assert project["dependencies"] == ["argon2-cffi>=23.1.0,<26"]
     assert project["license"] == "Apache-2.0"
     assert project["requires-python"] == ">=3.11"
-    assert "Private :: Do Not Upload" in project["classifiers"]
+    assert "Private :: Do Not Upload" not in project["classifiers"]  # PyPI rejects an upload that carries it
     assert meta["build-system"]["requires"] == ["hatchling>=1.26.3"]
 
 
@@ -117,7 +117,7 @@ def test_pyproject_metadata_for_the_distributions() -> None:
     assert "optional-dependencies" not in project
     assert project["license"] == "Apache-2.0" and project["license-files"] == ["LICENSE"]
     assert project["requires-python"] == ">=3.11"
-    assert "Private :: Do Not Upload" in project["classifiers"]
+    assert "Private :: Do Not Upload" not in project["classifiers"]  # PyPI rejects an upload that carries it
     assert "Typing :: Typed" in project["classifiers"]
     assert meta["tool"]["hatch"]["build"]["targets"]["wheel"]["packages"] == ["src/hoarddb"]
     assert meta["tool"]["hatch"]["version"]["path"] == "src/hoarddb/_version.py"
