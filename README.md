@@ -19,7 +19,7 @@ is `admin`.
 **Step 1.** Build the wheel from a clone and install it into a virtual environment:
 
 ```bash
-git clone git@github.com:hoarddb/hoarddb-python.git
+git clone https://github.com/hoarddb/hoarddb-python.git
 python -m pip install build && python -m build --wheel hoarddb-python
 mkdir hello && cd hello && python -m venv .venv && . .venv/bin/activate
 pip install ../hoarddb-python/dist/hoarddb-*.whl
