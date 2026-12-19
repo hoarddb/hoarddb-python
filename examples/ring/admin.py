@@ -15,6 +15,7 @@ import os
 from hoarddb.ring import (
     RingAlterChange,
     RingClient,
+    RingError,
     RingFieldDecl,
     RingPageRequest,
     RingSeedingQuery,
@@ -31,8 +32,18 @@ async def databases_and_buckets(client: RingClient) -> None:
     await client.sync_database("example_admin")
     await client.alter_database_durable("example_admin")
 
-    await client.create_database_with_storage("example_memory", 1, "memory")
-    await client.alter_database("example_memory", 2)
+    # A database can be created with a storage word. "disk" is the default; "memory" is refused by
+    # this server build (memory databases are not available yet), so this example does not use it.
+    await client.create_database_with_storage("example_disk", 1, "disk")
+
+    # alter_database changes the replication factor. A factor of 2 needs three voters, so on a
+    # one-node ring the server refuses it and changes nothing; that is the answer to expect here.
+    try:
+        await client.alter_database("example_disk", 2)
+    except RingError as refused:
+        if refused.code != "RF_UNSUPPORTED":
+            raise
+        print(f"alter_database to rf 2 is refused on this ring: {refused.code}")
 
     # An expiring bucket: documents expire at Expires, and each session's own queue expires its
     # elements at their At path.
