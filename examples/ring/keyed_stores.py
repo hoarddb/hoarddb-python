@@ -20,9 +20,10 @@ from ringenv import connect_from_env
 async def main() -> None:
     client = await connect_from_env()
     try:
-        await client.create_database("example_keyed", if_not_exists=True)
+        # Its own database, so it does not meet the Node example's differently declared Shop bucket.
+        await client.create_database("example_keyed_python", if_not_exists=True)
         await client.create_bucket(
-            "example_keyed",
+            "example_keyed_python",
             "Shop",
             [
                 RingFieldDecl("Name", "string"),
@@ -31,13 +32,14 @@ async def main() -> None:
                     "hashStore",
                     aggregates=(
                         RingAggregateDecl("sum", field="sold"),
+                        RingAggregateDecl("sum by", field="sold", by="kind"),
                         RingAggregateDecl("count by", by="kind"),
                     ),
                 ),
                 RingFieldDecl("Jobs", "heapStore"),
             ],
         )
-        shops = client.bucket("example_keyed", "Shop")
+        shops = client.bucket("example_keyed_python", "Shop")
         shop = shops["oslo"]
         await shop.upsert({"Name": "Oslo"})
 
@@ -67,8 +69,10 @@ async def main() -> None:
         print(page.keys, page.more)
         print(await totals.count())  # 3
         print(await totals.sum("sold"))  # the maintained sum: 5
-        print((await totals.sum_by("sold", "kind")).document)  # per kind, in kind order
-        print((await totals.count_by("kind")).document)
+        print(
+            read_document((await totals.sum_by("sold", "kind")).document)
+        )  # per kind, in kind order
+        print(read_document((await totals.count_by("kind")).document))
         print(await totals.describe())  # every aggregate the field keeps
         print(await shops.describe_store("oslo", "Totals"))  # the same on the bucket
         # A page of keys with the far documents they name, in one round trip.
